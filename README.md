@@ -2,7 +2,33 @@
 
 A project-focused rich text editor built for HTML letters and tables. This provides a fully local solution with no external runtime or subscription dependencies.
 
-## Use
+## Install from npm
+
+```sh
+npm install xoditor
+```
+
+Add a `<textarea id="document"></textarea>` to your page. In a browser entry
+point with a bundler that supports CSS imports, use:
+
+```js
+import Xoditor from 'xoditor';
+import 'xoditor/style.css';
+import 'xoditor/fonts/fonts.css'; // Optional local fonts.
+
+const editor = new Xoditor('#document', {
+    defaultFont: 'Kalimati',
+    height: 'auto',
+    autoSave: false
+});
+```
+
+The package includes TypeScript declarations, and the module also exports the
+named class `Xoditor`. Load it only in the browser. In an SSR application, use
+a dynamic import inside a client-side lifecycle hook and call `editor.destroy()`
+when the component unmounts. CodeMirror and Prettier are bundled into the editor.
+
+## Use with a script tag
 
 Load `dist/xoditor.min.css` and `dist/xoditor.min.js`. For standalone use, load `fonts/fonts.css` for the bundled fonts.
 Deployment copies only JS/CSS assets. The existing toolbar uses Font Awesome icons.
@@ -96,14 +122,15 @@ npm install
 npm run build
 npx playwright install chromium
 npm test
-npm run deploy
 npx playwright install firefox
 npm run verify
 ```
 
-`deploy` rebuilds and copies distributable JS/CSS files into
-`verify` rebuilds/deploys, checks package syntax and deployed asset hashes, and
-runs Chromium/Firefox against source and minified JS/CSS. `test:all` runs just
+Run `npm pack --dry-run` to build and inspect the npm release contents.
+Run `npm pack` to create an installable tarball.
+
+`verify` rebuilds the site, checks package syntax, and runs browser tests
+against source and minified JS/CSS. `test:all` runs just
 the browser matrix; `test:dist` runs the built variant in both browsers.
 `TEST_BROWSERS=chromium npm run test:all` limits engines when Firefox is unavailable.
 Results are written to `test-results/verification.json`.
@@ -151,7 +178,7 @@ The GWP adapter is an optional integration. Its tests run only when that neighbo
 
 ## ES module and Xoditor 2.0 development
 
-Use the browser ES module at `src/index.mjs` for typed integration, custom
-commands, and per-editor plugins. Keep using `dist/xoditor.min.css` for styles.
+Use the npm entry point or the browser ES module at `src/index.mjs` for typed
+integration, custom commands, and per-editor plugins.
 See the [integration and plugin guide](docs/INTEGRATION.md) and the
 [2.0 architecture roadmap](docs/2.0-ROADMAP.md).

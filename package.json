@@ -1,7 +1,7 @@
 {
     "name": "xoditor",
     "version": "1.0.0",
-    "description": "A lightweight rich text editor",
+    "description": "A browser-based rich text editor for HTML documents, letters, and tables",
     "main": "dist/xoditor.min.js",
     "module": "src/index.mjs",
     "files": [
@@ -9,6 +9,9 @@
         "src/",
         "fonts/",
         "vendor/",
+        "docs/INTEGRATION.md",
+        "docs/2.0-ROADMAP.md",
+        "VERIFICATION.md",
         "THIRD_PARTY_NOTICES.md"
     ],
     "scripts": {
@@ -26,7 +29,8 @@
         "check:deployed": "node scripts/check.cjs --deployed",
         "test:document": "node tests/document-regression.cjs",
         "test:a11y": "node tests/accessibility.cjs",
-        "test:office-benchmark": "node tests/office-benchmark.cjs"
+        "test:office-benchmark": "node tests/office-benchmark.cjs",
+        "prepack": "npm run build 1>&2 && npm run check 1>&2"
     },
     "keywords": [
         "editor",
@@ -41,15 +45,42 @@
     "devDependencies": {
         "@axe-core/playwright": "^4.14.0",
         "clean-css-cli": "^5.0.0",
+        "codemirror": "5.65.21",
         "playwright": "1.58.2",
+        "prettier": "3.8.3",
         "terser": "^5.0.0"
     },
     "cdn": {
         "js": "dist/xoditor.min.js",
         "css": "dist/xoditor.min.css"
     },
-    "dependencies": {
-        "codemirror": "5.65.21",
-        "prettier": "3.8.3"
-    }
+    "types": "./src/index.d.mts",
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./src/index.d.mts",
+                "default": "./src/index.mjs"
+            },
+            "require": "./dist/xoditor.min.js",
+            "default": "./src/index.mjs"
+        },
+        "./style.css": "./dist/xoditor.min.css",
+        "./dist/*": "./dist/*",
+        "./fonts/*": "./fonts/*",
+        "./src/*": "./src/*",
+        "./vendor/*": "./vendor/*",
+        "./package.json": "./package.json",
+        "./THIRD_PARTY_NOTICES.md": "./THIRD_PARTY_NOTICES.md",
+        "./LICENSE": "./LICENSE",
+        "./README.md": "./README.md"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Rames0/Xoditor.git"
+    },
+    "bugs": {
+        "url": "https://github.com/Rames0/Xoditor/issues"
+    },
+    "unpkg": "dist/xoditor.min.js",
+    "jsdelivr": "dist/xoditor.min.js"
 }
