@@ -1193,6 +1193,24 @@ function resolveChromiumExecutable() {
         assert.equal(result.paragraphs,2);assert.equal(result.divs,0);assert(result.breaks>=1);assert.match(result.text,/Second/);assert.match(result.text,/Third/);
     });
 
+    await check('Enter at a Nepali heading does not inherit color from a preceding paragraph', async () => {
+        const before = await page.evaluate(() => {
+            editor.setContent('<div><p>समितिको नाम <span style="color:red">Test</span></p><p style="text-align:justify"><span> </span><strong><em><span style="font-family:Kalimati;font-size:18px">पदाधिकारीको विवरण</span></em></strong></p></div>');
+            const heading = editor.editor.querySelector('strong em span');
+            editor.editor.focus();
+            getSelection().collapse(heading.firstChild, 0);
+            editor.rememberSelection();
+            return getComputedStyle(heading).color;
+        });
+        await page.keyboard.press('Enter');
+        const result = await page.evaluate(() => {
+            const heading = [...editor.editor.querySelectorAll('p')].at(-1);
+            return {text:heading.textContent, color:getComputedStyle(heading.querySelector('em')).color,
+                previous:getComputedStyle(editor.editor.querySelector('p span')).color};
+        });
+        assert.deepEqual(result, {text:'पदाधिकारीको विवरण', color:before, previous:'rgb(255, 0, 0)'});
+    });
+
     await check('Enter inherits the active inline style, including bare pasted spans',async()=>{
         const result=await page.evaluate(()=>{
             editor.setContent('<span style="font-family:Times New Roman;font-size:22px;font-weight:bold;color:rgb(12, 34, 56)">First</span><span style="font-family:Times New Roman"></span>Second');

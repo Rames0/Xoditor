@@ -930,14 +930,19 @@
             // continues that run's formatting instead of dropping to defaults.
             let fallbackElement = null;
             if (caretRange) {
-                const walker = document.createTreeWalker(this.editor, NodeFilter.SHOW_TEXT);
+                const blockSelector = 'p,h1,h2,h3,h4,h5,h6,div,td,th,li,pre,blockquote';
+                const scope = element.closest(blockSelector);
+                const block = scope && this.editor.contains(scope) ? scope : this.editor;
+                const caret = caretRange.cloneRange();
+                caret.collapse(true);
+                const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
                 while (walker.nextNode()) {
                     const node = walker.currentNode;
-                    if (node === caretRange.startContainer) {
-                        if (caretRange.startOffset > 0 && node.data.slice(0, caretRange.startOffset).replace(/\u00a0/g, ' ').trim()) fallbackElement = node.parentElement;
-                        break;
-                    }
-                    if (node.data.replace(/\u00a0/g, ' ').trim()) fallbackElement = node.parentElement;
+                    if (caret.comparePoint(node, 0) >= 0) break;
+                    const owner = node.parentElement.closest(blockSelector);
+                    if (owner !== block && owner && block.contains(owner)) continue;
+                    const end = node === caret.startContainer ? caret.startOffset : node.length;
+                    if (node.data.slice(0, end).trim()) fallbackElement = node.parentElement;
                 }
             }
             const fallback = fallbackElement ? getComputedStyle(fallbackElement) : null;

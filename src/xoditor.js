@@ -1,4 +1,4 @@
-/*! Xoditor v1.1.0 | Open-source rich text editor
+/*! Xoditor v1.1.1 | Open-source rich text editor
  * Copyright (c) 2026 Ramesh Maharjan
  * https://xoditor.rameshmaharjan.info.np
  * Released under the MIT License. See LICENSE.
@@ -6,7 +6,7 @@
  */
 class Xoditor {
     // BEGIN GENERATED METADATA
-    static get version() { return "1.1.0"; }
+    static get version() { return "1.1.1"; }
     static get author() { return 'Ramesh Maharjan'; }
     static get license() { return "MIT"; }
     static get homepage() { return "https://xoditor.rameshmaharjan.info.np"; }

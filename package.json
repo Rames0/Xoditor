@@ -1,6 +1,6 @@
 {
     "name": "xoditor",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "description": "A browser-based rich text editor for HTML documents, letters, and tables",
     "main": "dist/xoditor.min.js",
     "module": "src/index.mjs",
