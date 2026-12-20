@@ -42,9 +42,11 @@ server-side PDF generation are separate responsibilities.
 
 Browser results are recorded by `npm run test:all`. A configured engine is not
 considered verified until its complete run passes. IME and Nepali editing scenarios
-are included. Several formatting commands still use `document.execCommand`.
-Replacing that engine requires a separate document-model and transaction design;
-it has not been replaced by this update.
+are included. Existing integrations can continue using
+`editor.execCommand(name, value)`. The visual editor executes its commands
+through DOM ranges and records changes in Xoditor history. Browser-specific
+command names outside the editor's supported actions are no longer forwarded
+to the browser. Source editing continues to use CodeMirror commands.
 
 ## Browser ES module and plugins
 

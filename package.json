@@ -1,6 +1,6 @@
 {
     "name": "xoditor",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "A browser-based rich text editor for HTML documents, letters, and tables",
     "main": "dist/xoditor.min.js",
     "module": "src/index.mjs",
@@ -18,7 +18,7 @@
         "build:site": "npm run build && node scripts/build-site.cjs",
         "build": "node scripts/build-metadata.cjs && node scripts/build-code-tools.cjs && npm run minify-js && npm run minify-css",
         "minify-js": "terser vendor/codemirror.min.js vendor/prettier-html.min.js src/xoditor.js src/xoditor-enhancements.js -o dist/xoditor.min.js -c -m --comments '/^!/' && node scripts/release-banner.cjs",
-        "minify-css": "cleancss -o dist/xoditor.min.css vendor/codemirror.css src/xoditor.css src/xoditor-enhancements.css && node scripts/release-banner.cjs css",
+        "minify-css": "node scripts/minify-css.cjs && node scripts/release-banner.cjs css",
         "test": "node tests/browser.test.cjs",
         "test:modules": "node tests/extensions.test.mjs && node tests/module-browser.cjs",
         "test:all": "node tests/run-matrix.cjs",
@@ -44,7 +44,7 @@
     "license": "MIT",
     "devDependencies": {
         "@axe-core/playwright": "^4.14.0",
-        "clean-css-cli": "^5.0.0",
+        "clean-css": "^5.3.3",
         "codemirror": "5.65.21",
         "playwright": "1.58.2",
         "prettier": "3.8.3",

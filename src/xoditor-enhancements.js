@@ -10,6 +10,8 @@
     const originalUpdateFontDropdowns = prototype.updateFontDropdowns;
     const originalUpdateDefaultToolbarState = prototype.updateDefaultToolbarState;
     const originalUpdateToolbarState = prototype.updateToolbarState;
+    const graphemes = typeof Intl.Segmenter === 'function'
+        ? new Intl.Segmenter('ne', {granularity: 'grapheme'}) : null;
     let sequence = 0;
     const blockSelector = 'p,h1,h2,h3,h4,h5,h6,li,td,th';
     const lineSpacingValues = ['1', '1.15', '1.25', '1.5', '1.75', '2', '2.25', '2.5', '2.75', '3'];
@@ -502,17 +504,40 @@
             this.listen(document, 'selectionchange', () => {
                 if (this.rememberSelection()) this.updateToolbarState();
             });
+            if (this.element.form) {
+                this.listen(this.element.form, 'reset', event => {
+                    // Native reset updates the textarea after event dispatch.
+                    this.resetTimer = setTimeout(() => {
+                        if (!event.defaultPrevented && !this.destroyed) this.setContent(this.element.value);
+                    });
+                });
+            }
             this.listen(this.editor, 'compositionstart', () => this.isComposing = true);
             this.listen(this.editor, 'compositionend', () => {
                 this.isComposing = false;
+                this.cleanTypingMarkers(this.editor);
                 this.ensureTypingParagraph();
                 this.changed();
             });
             this.listen(this.editor, 'beforeinput', event => {
-                if (!this.readOnly && !this.htmlMode && !this.isComposing && event.inputType.startsWith('insert')) this.ensureTypingParagraph();
+                if (this.readOnly || this.htmlMode || this.isComposing || event.isComposing) return;
+                if (event.cancelable && ['deleteContentBackward', 'deleteContentForward'].includes(event.inputType)) {
+                    this.deleteDevanagariCluster(event);
+                    return;
+                }
+                if (!event.inputType?.startsWith('insert')) return;
+                const paragraph = this.ensureTypingParagraph();
+                // WebKit retains the original insertion target across beforeinput.
+                if (paragraph && event.cancelable && event.inputType === 'insertText' && event.data) {
+                    event.preventDefault();
+                    paragraph.textContent = event.data;
+                    window.getSelection().collapse(paragraph.firstChild, event.data.length);
+                    this.editor.dispatchEvent(new InputEvent('input', {bubbles:true, inputType:event.inputType, data:event.data}));
+                }
             });
             this.listen(this.editor, 'input', event => {
                 if (!this.isComposing) {
+                    this.cleanTypingMarkers(this.editor);
                     if (event.inputType === 'deleteContentBackward') this.removeEmptyTrailingCellLine();
                     this.ensureTypingParagraph();
                     this.changed(true);
@@ -537,7 +562,23 @@
                 else this.hideImageResize();
             });
             this.listen(this.editor, 'keydown', event => {
-                if (this.readOnly || this.isComposing) return;
+                if (this.readOnly || this.isComposing || event.isComposing) return;
+                if (!this.htmlMode && !event.ctrlKey && !event.metaKey && !event.altKey &&
+                    (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+                    const selection = window.getSelection();
+                    if (selection.isCollapsed || event.shiftKey) {
+                        const backward = event.key === 'ArrowLeft';
+                        const cluster = this.devanagariRange(selection.focusNode, selection.focusOffset, backward);
+                        if (cluster) {
+                            event.preventDefault();
+                            cluster.collapse(backward);
+                            if (event.shiftKey) selection.extend(cluster.startContainer, cluster.startOffset);
+                            else selection.collapse(cluster.startContainer, cluster.startOffset);
+                            this.rememberSelection();
+                            return;
+                        }
+                    }
+                }
                 if (event.key === 'F7' && !this.htmlMode) {
                     event.preventDefault();
                     this.showSpellCheckDialog();
@@ -687,6 +728,65 @@
             return true;
         },
 
+        // Segment the local block, keeping the same hard boundaries as find/replace.
+        // A grapheme can start and end in different styled runs.
+        devanagariRange(node, offset, backward) {
+            if (!graphemes || !node || !this.editor.contains(node)) return null;
+            const element = node.nodeType === 3 ? node.parentElement : node;
+            const block = element.closest(blockSelector + ',div,pre,blockquote');
+            const root = block && this.editor.contains(block) ? block : this.editor;
+            if (node.nodeType === 3 && offset > 0 && offset < node.length &&
+                !/[\u0900-\u097f\u200c\u200d]/.test(node.data.slice(offset - 1, offset + 1))) return null;
+            const map = this.searchDocument(root);
+            const entry = map.entries.find(item => item.node === node);
+            let position;
+            if (entry) position = entry.start + offset;
+            else {
+                const point = document.createRange();
+                point.setStart(node, offset);
+                point.collapse(true);
+                const next = map.entries.find(item => point.comparePoint(item.node, 0) >= 0);
+                position = next ? next.start : map.text.length;
+            }
+            const index = position - (backward ? 1 : 0);
+            if (!/[\u0900-\u097f\u200c\u200d]/.test(map.text.charAt(index))) return null;
+            const part = graphemes.segment(map.text).containing(index);
+            if (!part || part.segment.length < 2 || !/[\u0900-\u097f]/.test(part.segment)) return null;
+            return this.searchRange(part.index, part.index + part.segment.length, map);
+        },
+
+        expandDevanagariSelection(range) {
+            if (range.collapsed || !graphemes) return false;
+            const left = this.devanagariRange(range.startContainer, range.startOffset, false);
+            const right = this.devanagariRange(range.endContainer, range.endOffset, true);
+            let changed = false;
+            if (left && left.comparePoint(range.startContainer, range.startOffset) === 0 &&
+                left.compareBoundaryPoints(Range.START_TO_START, range) < 0) {
+                range.setStart(left.startContainer, left.startOffset);
+                changed = true;
+            }
+            if (right && right.comparePoint(range.endContainer, range.endOffset) === 0 &&
+                right.compareBoundaryPoints(Range.END_TO_END, range) > 0) {
+                range.setEnd(right.endContainer, right.endOffset);
+                changed = true;
+            }
+            return changed;
+        },
+
+        deleteDevanagariCluster(event) {
+            const selection = window.getSelection();
+            if (!selection.rangeCount || !this.editor.contains(selection.getRangeAt(0).commonAncestorContainer)) return;
+            const range = selection.isCollapsed
+                ? this.devanagariRange(selection.anchorNode, selection.anchorOffset, event.inputType === 'deleteContentBackward')
+                : selection.getRangeAt(0).cloneRange();
+            if (!range || (!selection.isCollapsed && !this.expandDevanagariSelection(range))) return;
+            event.preventDefault();
+            range.deleteContents();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            this.editor.dispatchEvent(new InputEvent('input', {bubbles:true, inputType:event.inputType}));
+        },
+
         ensureTypingParagraph() {
             if (this.readOnly || this.htmlMode) return;
             const selection = window.getSelection();
@@ -724,6 +824,7 @@
                 container.insertBefore(paragraph, child || null);
                 paragraph.appendChild(document.createElement('br'));
                 this.placeCaret(paragraph, false);
+                return paragraph;
             }
         },
 
@@ -915,10 +1016,10 @@
             this.saveToUndoStack(isTyping);
             if (this.rememberSelection() && !this.htmlMode) this.updateToolbarState();
             this.updatePlaceholder();
-            this.updateWordCount();
-            if (this.element.tagName === 'TEXTAREA') this.element.value = this.getContent();
+            this.updateWordCount(this.lastContent);
+            if (this.element.tagName === 'TEXTAREA') this.element.value = this.lastContent;
             if (this.options.autoSave) this.autoSave();
-            if (typeof this.options.onChange === 'function') this.options.onChange(this.getContent(), this);
+            if (typeof this.options.onChange === 'function') this.options.onChange(this.lastContent, this);
         },
 
         updateTableGuides() {
@@ -1211,10 +1312,12 @@
                 span.style.setProperty(property, value);
                 span.textContent = '\u200b';
                 range.insertNode(span);
-                this.placeCaret(span);
+                span.dataset.editorTyping = '';
+                window.getSelection().collapse(span.firstChild, 1);
                 this.changed();
                 return;
             }
+            this.expandDevanagariSelection(range);
             // Style selected text nodes independently: never wrap block elements in a span.
             const nodes = [];
             const walker = document.createTreeWalker(this.editor, NodeFilter.SHOW_TEXT);
@@ -1296,74 +1399,6 @@
             });
         },
 
-        execCommand(command, value = null) {
-            if (this.readOnly && !['print', 'toggleHTML'].includes(command)) return;
-            if (command === 'print') return this.printContent();
-            if (command === 'toggleHTML') return this.toggleHTMLMode();
-            if (this.htmlMode) {
-                if (command === 'undo') this.codeMirror?.undo();
-                if (command === 'redo') this.codeMirror?.redo();
-                return;
-            }
-            if (command === 'undo') return this.performUndo();
-            if (command === 'redo') return this.performRedo();
-            this.restoreSelection();
-            if (command === 'insertTable') return this.insertTable();
-            if (command === 'createLink') {
-                if (value !== null && value !== undefined && value !== '') {
-                    const valid = this.validateUrl(value);
-                    if (!valid) {
-                        this.notify('Unsupported URL');
-                        return;
-                    }
-                    value = valid;
-                } else {
-                    return this.showLinkDialog();
-                }
-            } else if (command === 'insertImage') {
-                if (value !== null && value !== undefined && value !== '') {
-                    const valid = this.validateImageUrl(value);
-                    if (!valid) {
-                        this.notify('Unsupported URL');
-                        return;
-                    }
-                    value = valid;
-                } else {
-                    return this.showImageDialog();
-                }
-            }
-            const cells = this.selectedTableCells();
-            if (command === 'bold' && cells.length <= 1) {
-                const range = window.getSelection().getRangeAt(0);
-                if (!range.collapsed) {
-                    return this.applyTextStyle('font-weight', this.selectionIsBold(range) ? 'normal' : 'bold');
-                }
-            }
-            const cellCommands = ['bold', 'italic', 'underline', 'strikeThrough', 'foreColor', 'hiliteColor', 'backColor', 'formatBlock', 'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull', 'removeFormat'];
-            if (cells.length > 1 && cellCommands.includes(command)) {
-                cells.forEach(cell => {
-                    const range = document.createRange();
-                    range.selectNodeContents(cell);
-                    const selection = window.getSelection();
-                    selection.removeAllRanges();
-                    selection.addRange(range);
-                    document.execCommand('styleWithCSS', false, true);
-                    document.execCommand(command, false, value);
-                });
-                this.rememberSelection();
-                this.changed();
-                return;
-            }
-            document.execCommand('styleWithCSS', false, true);
-            document.execCommand(command, false, value);
-            // Browser commands such as Bold wrap an existing font span. Merge
-            // compatible inline styles immediately, rather than leaving nested
-            // <span><span>…</span></span> markup in the live editor.
-            this.compactFormatting(this.editor);
-            this.normalizeTableStructure(this.editor);
-            this.changed();
-        },
-
         validateUrl(value) {
             try {
                 const url = new URL(String(value).trim(), document.baseURI);
@@ -1429,6 +1464,7 @@
             doc.querySelectorAll('*').forEach(element => {
                 Array.from(element.attributes).forEach(attribute => {
                     const name = attribute.name.toLowerCase();
+                    if (['data-editor-typing', 'data-editor-spacing-preview', 'data-editor-font-preview', 'data-editor-table-guide', 'data-editor-line-placeholder'].includes(name)) element.removeAttribute(attribute.name);
                     if (name.startsWith('on') || ['srcdoc', 'contenteditable', 'autofocus', 'ping', 'formaction', 'srcset'].includes(name)) element.removeAttribute(attribute.name);
                     if (['src', 'href', 'xlink:href', 'action'].includes(name)) {
                         const value = attribute.value.replace(/[\u0000-\u0020]+/g, '');
@@ -1491,7 +1527,8 @@
             if (this.htmlMode) {
                 if (this.codeMirror) this.codeMirror.replaceSelection(text || html, 'end', 'paste');
                 else {
-                    document.execCommand('insertText', false, text || html);
+                    if (!text && !html) return;
+                    this.insertAtSelection(document.createTextNode(text || html));
                     this.changed();
                 }
                 return;
@@ -1536,13 +1573,7 @@
                     if (index) fragment.appendChild(document.createElement('br'));
                     fragment.appendChild(document.createTextNode(line));
                 });
-                const last = fragment.lastChild;
-                range.deleteContents();
-                range.insertNode(fragment);
-                range.setStartAfter(last);
-                range.collapse(true);
-                selection.removeAllRanges();
-                selection.addRange(range);
+                this.insertAtSelection(fragment);
                 this.changed();
             } else {
                 const images = Array.from(clipboard.files || []).filter(file => /^image\//.test(file.type));
@@ -1571,13 +1602,29 @@
             });
         },
 
+        insertAtSelection(node) {
+            if (this.readOnly || this.destroyed) return;
+            const selection = window.getSelection();
+            const last = node.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? node.lastChild : node;
+            if (!last) return;
+            if (!selection.rangeCount || !this.editor.contains(selection.getRangeAt(0).commonAncestorContainer)) this.restoreSelection();
+            const range = selection.getRangeAt(0);
+            range.deleteContents();
+            range.insertNode(node);
+            range.setStartAfter(last);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        },
+
         insertMarkup(html) {
-            if (this.readOnly || this.htmlMode) return;
+            if (this.readOnly || this.htmlMode || this.destroyed) return;
             this.restoreSelection();
             const selection = window.getSelection();
             const range = selection.getRangeAt(0);
             const template = document.createElement('template');
-            template.innerHTML = html;
+            template.innerHTML = this.sanitizeHtml(html);
+            if (!template.content.lastChild) return;
             const blockTags = 'p,h1,h2,h3,h4,h5,h6,ol,ul,table,div,blockquote,pre,figure,hr,section';
             if (Array.from(template.content.children).some(node => node.matches(blockTags))) {
                 const start = range.startContainer;
@@ -1614,7 +1661,7 @@
                     return;
                 }
             }
-            document.execCommand('insertHTML', false, html);
+            this.insertAtSelection(template.content);
             this.changed();
         },
 
@@ -1751,7 +1798,7 @@ showLinkDialog() {
                     if (existingLink && this.editor.contains(existingLink)) {
                         existingLink.replaceWith(...existingLink.childNodes);
                     } else {
-                        document.execCommand('unlink');
+                        this.editInlineRange(window.getSelection().getRangeAt(0), 'unlink');
                     }
                     dialog.remove();
                     this.linkDialog = null;
@@ -1796,15 +1843,7 @@ showLinkDialog() {
                     const hasSelection = selNow && !selNow.isCollapsed && selNow.toString().length > 0;
 
                     if (hasSelection && (!displayText || displayText === selNow.toString())) {
-                        document.execCommand('createLink', false, validUrl);
-                        if (openInNewTab && selNow.anchorNode) {
-                            let parent = selNow.anchorNode.nodeType === 1 ? selNow.anchorNode : selNow.anchorNode.parentElement;
-                            const created = parent?.closest('a') || parent?.querySelector(`a[href="${validUrl}"]`);
-                            if (created) {
-                                created.target = '_blank';
-                                created.rel = 'noopener noreferrer';
-                            }
-                        }
+                        this.editInlineRange(selNow.getRangeAt(0), 'createlink', validUrl, openInNewTab);
                     } else {
                         const link = document.createElement('a');
                         link.href = validUrl;
@@ -1813,18 +1852,8 @@ showLinkDialog() {
                             link.target = '_blank';
                             link.rel = 'noopener noreferrer';
                         }
-                        const range = (this.savedRange ? this.savedRange.cloneRange() : null) || (selNow?.rangeCount ? selNow.getRangeAt(0) : null);
-                        if (range && this.editor.contains(range.commonAncestorContainer)) {
-                            range.deleteContents();
-                            range.insertNode(link);
-                            const newRange = document.createRange();
-                            newRange.setStartAfter(link);
-                            newRange.setEndAfter(link);
-                            selNow?.removeAllRanges();
-                            selNow?.addRange(newRange);
-                        } else {
-                            document.execCommand('insertHTML', false, link.outerHTML);
-                        }
+                        this.restoreSelection();
+                        this.insertAtSelection(link);
                     }
                 }
 
@@ -1945,27 +1974,11 @@ showLinkDialog() {
                 const altText = altInput.value.trim();
                 this.restoreSelection();
 
-                if (altText) {
-                    const img = document.createElement('img');
-                    img.src = validUrl;
-                    img.alt = altText;
-                    img.style.maxWidth = '100%';
-                    const sel = window.getSelection();
-                    const range = (this.savedRange ? this.savedRange.cloneRange() : null) || (sel?.rangeCount ? sel.getRangeAt(0) : null);
-                    if (range && this.editor.contains(range.commonAncestorContainer)) {
-                        range.deleteContents();
-                        range.insertNode(img);
-                        const newRange = document.createRange();
-                        newRange.setStartAfter(img);
-                        newRange.setEndAfter(img);
-                        sel?.removeAllRanges();
-                        sel?.addRange(newRange);
-                    } else {
-                        document.execCommand('insertHTML', false, img.outerHTML);
-                    }
-                } else {
-                    document.execCommand('insertImage', false, validUrl);
-                }
+                const img = document.createElement('img');
+                img.src = validUrl;
+                img.alt = altText;
+                if (altText) img.style.maxWidth = '100%';
+                this.insertAtSelection(img);
 
                 this.compactFormatting(this.editor);
                 this.changed();
@@ -2048,7 +2061,7 @@ showLinkDialog() {
             const body = table.createTBody();
             for (let row = 0; row < rows; row++) for (let col = 0, tr = body.insertRow(); col < columns; col++) {
                 const cell = tr.insertCell();
-                cell.style.padding = '4px 6px';
+                cell.style.width = (100 / columns) + '%';
                 cell.innerHTML = '<br>';
             }
             const range = window.getSelection().getRangeAt(0);
@@ -2615,9 +2628,22 @@ showLinkDialog() {
             }
         },
 
+        cleanTypingMarkers(root) {
+            for (const span of root.querySelectorAll('[data-editor-typing]')) {
+                const text = span.firstChild;
+                if (text?.nodeType === Node.TEXT_NODE && text.data.startsWith('\u200b')) {
+                    if (root === this.editor && span.textContent === '\u200b') continue;
+                    text.deleteData(0, 1);
+                }
+                span.removeAttribute('data-editor-typing');
+                if (!span.textContent && !span.children.length) span.remove();
+            }
+        },
+
         getContent() {
             if (this.htmlMode) return this.codeMirror ? this.codeMirror.getValue() : this.editor.textContent;
             const clone = this.editor.cloneNode(true);
+            this.cleanTypingMarkers(clone);
             clone.querySelectorAll('[data-editor-spacing-preview]').forEach(node=>{const original=JSON.parse(node.getAttribute('data-editor-spacing-preview'));if(original===null)node.removeAttribute('style');else node.setAttribute('style',original);node.removeAttribute('data-editor-spacing-preview');});
             clone.querySelectorAll('[data-editor-font-preview]').forEach(span=>span.replaceWith(...span.childNodes));
             clone.querySelectorAll('[data-editor-table-guide]').forEach(cell=>cell.removeAttribute('data-editor-table-guide'));
@@ -2774,11 +2800,13 @@ showLinkDialog() {
             this.initializeVisualFont();
             this.savedRange = null;
             this.activeCell = null;
+            clearTimeout(this.typingTimer);
+            this.isTypingActive = false;
             this.undoStack = [];
             this.redoStack = [];
             this.lastContent = this.getContent();
             this.updatePlaceholder();
-            this.updateWordCount();
+            this.updateWordCount(this.lastContent);
             this.applyTemplateStyles();
             this.updateTableGuides();
             const layout = this.templateStyles.find(css => css.startsWith('/* Xoditor page layout */'));
@@ -2795,7 +2823,7 @@ showLinkDialog() {
                 delete this.container.dataset.pageSize;
                 delete this.container.dataset.pageOrientation;
             }
-            if (this.element.tagName === 'TEXTAREA') this.element.value = this.getContent();
+            if (this.element.tagName === 'TEXTAREA') this.element.value = this.lastContent;
             const textWalker = document.createTreeWalker(this.editor, NodeFilter.SHOW_TEXT);
             let first;
             while (textWalker.nextNode()) if (textWalker.currentNode.textContent.trim()) {
@@ -3341,7 +3369,10 @@ showLinkDialog() {
             if (selection.rangeCount && this.editor.contains(selection.anchorNode)) {
                 const prefix = document.createRange();
                 prefix.selectNodeContents(this.editor);
-                prefix.setEnd(selection.anchorNode, selection.anchorOffset);
+                // After replacing a table, WebKit may retain a stale child offset.
+                const anchor = selection.anchorNode;
+                const limit = anchor.nodeType === Node.TEXT_NODE ? anchor.length : anchor.childNodes.length;
+                prefix.setEnd(anchor, Math.min(selection.anchorOffset, limit));
                 offset = prefix.toString().length;
             }
             to.push(current);
@@ -3372,8 +3403,7 @@ showLinkDialog() {
             this.updateToolbarState();
             this.undoStack = undo;
             this.redoStack = redo;
-            this.lastContent = this.getContent();
-            if (this.options.onChange) this.options.onChange(this.getContent(), this);
+            if (this.options.onChange) this.options.onChange(this.lastContent, this);
         },
 
         setReadOnly(value) {
@@ -3451,7 +3481,7 @@ showLinkDialog() {
             dialog.querySelector('input').focus();
         },
 
-        searchDocument() {
+        searchDocument(root = this.editor) {
             if (this.htmlMode && this.codeMirror) return {text: this.codeMirror.getValue(), entries: []};
             const entries = [];
             let text = '';
@@ -3476,12 +3506,12 @@ showLinkDialog() {
                     boundary();
                     return;
                 }
-                const block = node !== this.editor && !['inline', 'contents', 'inline-block'].includes(style.display);
-                if (block || node.tagName === 'BR') boundary();
+                const block = node !== root && !['inline', 'contents', 'inline-block'].includes(style.display);
+                if (block || node.matches('br,img,hr,video,audio,canvas,input')) boundary();
                 node.childNodes.forEach(visit);
                 if (block) boundary();
             };
-            visit(this.editor);
+            visit(root);
             return {text, entries};
         },
 
@@ -4064,7 +4094,7 @@ showLinkDialog() {
                     document.removeEventListener('pointerdown', dismiss);
                 }
             };
-            setTimeout(() => document.addEventListener('pointerdown', dismiss), 10);
+            this.listen(document, 'pointerdown', dismiss);
             this.container.appendChild(menu);
         },
 
@@ -4077,6 +4107,9 @@ showLinkDialog() {
             this.destroyed = true;
             this.hideImageResize();
             this.abortController.abort();
+            clearTimeout(this.resetTimer);
+            clearTimeout(this.typingTimer);
+            clearTimeout(this.noticeTimeout);
             this.closeCodeView();
             clearTimeout(this.autoSaveTimeout);
             clearTimeout(this.toolbarUpdateTimeout);

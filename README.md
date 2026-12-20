@@ -131,7 +131,7 @@ Run `npm pack` to create an installable tarball.
 
 `verify` rebuilds the site, checks package syntax, and runs browser tests
 against source and minified JS/CSS. `test:all` runs just
-the browser matrix; `test:dist` runs the built variant in both browsers.
+the browser matrix. `test:dist` runs the built variant in the selected browsers.
 `TEST_BROWSERS=chromium npm run test:all` limits engines when Firefox is unavailable.
 Results are written to `test-results/verification.json`.
 
@@ -154,10 +154,11 @@ is not a Nepali proofreading service.
 Track changes, concurrent collaboration and a DOCX/PDF import engine are not
 implemented. PDF output continues to use the project's existing workflow.
 
-The current formatting commands rely partly on the browser's legacy
-`execCommand` implementation. Chromium and Firefox regression checks passed;
-Safari/WebKit and the authenticated backend save/print workflow still need
-integration tests. See `VERIFICATION.md` for the tested scenarios and limits.
+Xoditor keeps the public `editor.execCommand(name, value)` API. Visual editing
+uses DOM ranges, selections, computed styles and Xoditor history. CodeMirror
+handles its own source editing commands. The browser suite covers Chromium, Firefox
+and Playwright WebKit. Test Safari on Apple devices and verify authenticated
+save, reload and print against your own backend before rollout. See `VERIFICATION.md` for the tested scenarios and limits.
 
 ## Quality checks
 
@@ -165,6 +166,15 @@ Run `npm ci`, then `npx playwright install --with-deps chromium firefox webkit`.
 `npm run verify` builds the static site, checks JavaScript and package files,
 executes source and minified editor regressions, and tests the document playground.
 It does not copy files into another application or publish a deployment.
+
+The Chromium suite uses the browser IME protocol to test Nepali composition.
+Set `TEST_NEPALI_IME_TEXT` to a committed Nepali sample to exercise a particular
+input method's output. Test the physical keyboard separately. In visual mode,
+Backspace, Delete and horizontal arrows use `Intl.Segmenter` for complex
+Devanagari graphemes across inline formatting. Blocks, cells, line breaks and
+embedded objects separate text runs. Active IME composition stays native.
+
+Set `XODITOR_STANDALONE=1` to exclude the optional host adapter checks.
 
 Use `TEST_BROWSERS=chromium,firefox,webkit npm run test:all` to require all three
 browser engines. Reports are written to `test-results/verification.json`.

@@ -40,12 +40,56 @@ function resolveChromiumExecutable() {
     }
     await page.evaluate(() => {
         window.pasteEvent = options => {const event=new Event('paste',{bubbles:true,cancelable:true});Object.defineProperty(event,'clipboardData',{value:options.clipboardData});return event;};
+        for (const key of ['execCommand','queryCommandState','queryCommandValue','queryCommandSupported']) {
+            Object.defineProperty(document,key,{value:undefined, configurable:true});
+        }
         window.changes = 0; window.submits = 0;
         document.querySelector('form').onsubmit = event => {event.preventDefault(); window.submits++;};
         window.editor = new Xoditor('#first', {ribbon:false,autoSave:false,autoFormatSource:false,defaultFont:'Kalimati',onChange:()=>window.changes++});
         window.other = new Xoditor('#second', {autoSave:false});
     });
     async function check(label, callback) { await callback(); console.log('PASS ' + label); }
+
+    await check('Form reset restores multilingual defaults and clears typing history', async () => {
+        const result = await page.evaluate(async () => {
+            const field = editor.element;
+            field.defaultValue = '<p>क्षेत्र English १२३</p>';
+            editor.setContent('<p>draft</p>');
+            editor.editor.querySelector('p').append('!');
+            const original = editor.getContent;
+            let calls = 0;
+            editor.getContent = function () { calls++; return original.call(this); };
+            try { editor.changed(true); } finally { editor.getContent = original; }
+            field.form.addEventListener('reset', e => e.preventDefault(), {once:true});
+            field.form.reset();
+            await new Promise(resolve => setTimeout(resolve, 0));
+            const canceled = editor.getContent();
+            field.form.reset();
+            await new Promise(resolve => setTimeout(resolve, 0));
+            const restored = editor.getContent();
+            field.defaultValue = '';
+            return {calls, canceled, restored, synced:field.value === restored, history:editor.undoStack.length};
+        });
+        assert.equal(result.calls, 1);
+        assert.match(result.canceled, /draft!/);
+        assert.match(result.restored, /क्षेत्र English १२३/);
+        assert(result.synced);
+        assert.equal(result.history, 0);
+    });
+
+    await check('Native reset button updates the visual editor after browser default handling', async () => {
+        await page.evaluate(() => {
+            editor.setContent('<p>Draft</p>');
+            const reset = document.createElement('button');
+            reset.type = 'reset';
+            reset.id = 'reset-test';
+            reset.textContent = 'Reset';
+            editor.element.form.append(reset);
+        });
+        await page.click('#reset-test');
+        await page.waitForFunction(() => editor.editor.textContent === '', null, {timeout:3000});
+        await page.locator('#reset-test').evaluate(button => button.remove());
+    });
 
     await check('Undo and redo restore a live caret beside the edited text', async () => {
         const result = await page.evaluate(() => {
@@ -226,7 +270,7 @@ function resolveChromiumExecutable() {
         assert.doesNotMatch(result.html,/selected-cell/);assert.doesNotMatch(result.html,/id="keep"[^>]*><br/);
     });
 
-    await check('Default table cells have no inline styles and cell spans never inherit cell borders or padding', async () => {
+    await check('Default table cells only specify width and cell spans never inherit cell borders or padding', async () => {
         const result = await page.evaluate(() => {
             editor.setContent('<p>test</p>');
             const p = editor.editor.querySelector('p');
@@ -494,6 +538,207 @@ function resolveChromiumExecutable() {
         assert.match(result.html,/@page/);assert.match(result.html,/A4 landscape/);assert.equal(result.restored.left,25);assert.equal(result.undo.size,'A4');assert.equal(result.bodyPadding,'');
     });
 
+    await check('Collapsed formatting shortcuts toggle typing styles without exporting caret markers', async () => {
+        await page.evaluate(() => {
+            editor.setContent('<p>AB</p>');
+            editor.editor.focus();
+            getSelection().collapse(editor.editor.firstChild.firstChild,1);
+            editor.rememberSelection();
+        });
+        for (const key of ['Control+b','x','Control+b','y','Control+i','z','Control+i','w']) await page.keyboard.press(key);
+        const result = await page.evaluate(() => {
+            const html = editor.getContent();
+            const walker = document.createTreeWalker(editor.editor,NodeFilter.SHOW_TEXT);
+            const flags = [];
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                const style = getComputedStyle(node.parentElement);
+                for (const char of node.data) flags.push([char, Number(style.fontWeight) >= 600,style.fontStyle === 'italic']);
+            }
+            return {html,flags};
+        });
+        assert.doesNotMatch(result.html,/data-editor-typing|\u200b/);
+        assert.deepEqual(result.flags,[['A',false,false],['x',true,false],['y',false,false],['z',false,true],['w',false,false],['B',false,false]]);
+    });
+
+    await check('Cell selection alignment and decoration exclude neighboring cells', async () => {
+        const result = await page.evaluate(() => {
+            editor.setContent('<table><tr><td>A</td><td>B</td><td>C</td></tr></table>');
+            const cells = [...editor.editor.querySelectorAll('td')];
+            editor.placeCaret(cells[0]);
+            for (const cell of cells.slice(0,2)) cell.classList.add('selected-cell');
+            editor.execCommand('justifyRight');
+            editor.execCommand('underline');
+            return cells.map(cell => [cell.style.textAlign,cell.innerHTML.includes('underline')]);
+        });
+        assert.deepEqual(result,[['right',true],['right',true],['',false]]);
+    });
+
+    await check('Partial unlink preserves surrounding anchors and other inline styles', async () => {
+        const result = await page.evaluate(() => {
+            editor.setContent('<p><a href="https://example.org"><em>ABC</em></a></p>');
+            const text = editor.editor.querySelector('em').firstChild;
+            editor.editor.focus();
+            getSelection().setBaseAndExtent(text,1,text,2);
+            editor.rememberSelection();
+            editor.execCommand('unlink');
+            return [[...editor.editor.querySelectorAll('a')].map(a=>a.textContent),getSelection().toString(),editor.editor.textContent];
+        });
+        assert.deepEqual(result,[['A','C'],'B','ABC']);
+    });
+
+    await check('Formatted Nepali conjuncts move, select and delete as one grapheme', async () => {
+        for (const key of ['Delete','Backspace','selection']) {
+            await page.evaluate(key => {
+                editor.setContent('<p>A<strong>क</strong><em>्</em><span style="color:red">ष</span><u>ि</u>B</p>');
+                const p = editor.editor.firstChild;
+                editor.editor.focus();
+                const selection = getSelection();
+                selection.collapse(p.firstChild, 1);
+                if (key === 'selection') selection.selectAllChildren(p.querySelector('em'));
+            }, key);
+            if (key !== 'selection') {
+                await page.keyboard.press('Shift+ArrowRight');
+                assert.equal(await page.evaluate(() => getSelection().toString()), 'क्षि');
+                await page.evaluate(() => getSelection().collapseToEnd());
+                if (key === 'Delete') await page.keyboard.press('ArrowLeft');
+            }
+            await page.keyboard.press(key === 'selection' ? 'Backspace' : key);
+            assert.equal(await page.evaluate(() => editor.editor.textContent), 'AB');
+            const html = await page.evaluate(() => { editor.performUndo(); return editor.getContent(); });
+            assert.match(html, /<strong>क<\/strong><em>्<\/em>/);
+            assert.equal(await page.evaluate(() => editor.editor.textContent), 'Aक्षिB');
+            await page.evaluate(() => editor.performRedo());
+            assert.equal(await page.evaluate(() => editor.editor.textContent), 'AB');
+        }
+    });
+
+    await check('Grapheme mapping respects hard breaks, images and cell boundaries', async () => {
+        const values = await page.evaluate(() => ['<p>क्<br>ष</p>', '<p>क्<img alt="">ष</p>', '<table><tr><td>क्</td><td>ष</td></tr></table>'].map(html => {
+            editor.setContent(html);
+            const first = editor.editor.querySelector('p,td').firstChild;
+            return editor.devanagariRange(first,0,false)?.toString();
+        }));
+        assert.deepEqual(values, ['क्','क्','क्']);
+    });
+
+    await check('Range commands preserve partial formatting, lists, selection and history', async () => {
+        const result = await page.evaluate(() => {
+            editor.setContent('<p>before middle after</p>');
+            editor.editor.focus();
+            const text = editor.editor.firstChild.firstChild;
+            getSelection().setBaseAndExtent(text,7,text,13);
+            editor.rememberSelection();
+            for (const command of ['italic','underline','strikeThrough','superscript','subscript']) editor.execCommand(command);
+            const inline = editor.getContent(), selected = getSelection().toString();
+            editor.execCommand('removeFormat');
+            const clear = editor.getContent();
+            editor.setContent('<p>One</p><p>Two</p>');
+            editor.execCommand('selectAll');
+            editor.execCommand('insertOrderedList');
+            const list = editor.getContent();
+            editor.placeCaret(editor.editor.querySelector('li:last-child'));
+            editor.execCommand('indent');
+            const nested = !!editor.editor.querySelector('ol > li > ol > li');
+            editor.execCommand('outdent');
+            const count = editor.editor.querySelectorAll('ol > li').length;
+            editor.performUndo();
+            return {inline, selected, clear, list, nested, count, undo:!!editor.editor.querySelector('li ol')};
+        });
+        assert.equal(result.selected,'middle');
+        assert.match(result.inline, /<sub>middle<\/sub>/);
+        assert.doesNotMatch(result.inline, /<sup>/);
+        assert.match(result.inline, /line-through/);
+        assert.doesNotMatch(result.clear, /italic|underline|line-through|<sub>/);
+        assert.match(result.list, /<ol><li>One<\/li><li>Two<\/li><\/ol>/);
+        assert(result.nested && result.undo);
+        assert.equal(result.count,2);
+    });
+
+    await check('Nepali conjunct movement, backward and forward deletion and history', async () => {
+        for (const key of ['Backspace', 'Delete']) {
+            await page.evaluate(() => {
+                editor.setContent('<p>Aक्षिB</p>');
+                editor.editor.focus();
+                getSelection().collapse(editor.editor.firstChild.firstChild, 1);
+            });
+            await page.keyboard.press('ArrowRight');
+            assert.equal(await page.evaluate(() => getSelection().anchorOffset), 5);
+            if (key === 'Delete') await page.keyboard.press('ArrowLeft');
+            await page.keyboard.press(key);
+            assert.equal(await page.evaluate(() => editor.editor.textContent), 'AB');
+            assert.equal(await page.evaluate(() => getSelection().anchorOffset), 1);
+            await page.evaluate(() => editor.performUndo());
+            assert.equal(await page.evaluate(() => editor.editor.textContent), 'Aक्षिB');
+            await page.evaluate(() => editor.performRedo());
+            assert.equal(await page.evaluate(() => editor.editor.textContent), 'AB');
+        }
+    });
+
+    if (engine === 'chromium') await check('Browser IME preedit and commit preserve Nepali and English', async () => {
+        const session = await page.context().newCDPSession(page);
+        try {
+            await page.evaluate(() => {
+                editor.setContent('<p>English !</p>');
+                editor.editor.focus();
+                getSelection().collapse(editor.editor.firstChild.firstChild, 8);
+            });
+            const text = process.env.TEST_NEPALI_IME_TEXT || 'नेपाली क्ष';
+            for (const value of ['न', 'ने', text]) {
+                await session.send('Input.imeSetComposition', {text:value, selectionStart:value.length, selectionEnd:value.length});
+            }
+            await session.send('Input.insertText', {text});
+            assert.equal(await page.evaluate(() => editor.editor.textContent), 'English ' + text + '!');
+            await page.evaluate(() => editor.performUndo());
+            assert.equal(await page.evaluate(() => editor.editor.textContent), 'English !');
+            await page.evaluate(() => editor.performRedo());
+            assert.equal(await page.evaluate(() => editor.editor.textContent), 'English ' + text + '!');
+        } finally {
+            await session.detach();
+        }
+    });
+
+    await check('HTML insertion filters private markers and preserves adjacent mixed text', async () => {
+        const result = await page.evaluate(() => {
+            editor.setContent('<p data-editor-spacing-preview="invalid">A<span data-editor-line-placeholder="true">क्षि</span>B</p>');
+            const text = editor.editor.querySelector('span').firstChild;
+            editor.editor.focus();
+            getSelection().collapse(text, text.length);
+            editor.rememberSelection();
+            editor.execCommand('INSERTIMAGE', 'file:///unsupported.png');
+            editor.execCommand('insertHTML', '<strong data-editor-font-preview="" onclick="void 0">Test</strong>');
+            const html = editor.getContent();
+            const content = editor.editor.textContent;
+            editor.performUndo();
+            return {html, content, previous:editor.editor.textContent};
+        });
+        assert.equal(result.content, 'Aक्षिTestB');
+        assert.equal(result.previous, 'Aक्षिB');
+        assert.match(result.html, /<strong>Test<\/strong>/);
+        assert.doesNotMatch(result.html, /data-editor-|onclick|<img/);
+    });
+
+    await check('Plain source fallback pastes literal text without native editing commands', async () => {
+        const result = await page.evaluate(async () => {
+            const original = window.CodeMirror;
+            try {
+                window.CodeMirror = undefined;
+                editor.setContent('<p>Old</p>');
+                editor.toggleHTMLMode();
+                editor.editor.focus();
+                getSelection().selectAllChildren(editor.editor);
+                await editor.pasteContent(pasteEvent({clipboardData:{getData:type => type === 'text/plain' ? '<p>नेपाली</p>' : ''}}));
+                const source = editor.getContent();
+                const literal = !editor.editor.querySelector('p');
+                editor.toggleHTMLMode();
+                return {source, literal, text:editor.editor.textContent};
+            } finally {
+                window.CodeMirror = original;
+            }
+        });
+        assert.deepEqual(result, {source:'<p>नेपाली</p>', literal:true, text:'नेपाली'});
+    });
+
     await check('IME composition commits once and does not rewrite Nepali input', async () => {
         const result=await page.evaluate(() => {
             editor.setContent('<p><br></p>');const before=changes;
@@ -614,7 +859,7 @@ function resolveChromiumExecutable() {
             editor.setContent('<p>Paragraph</p>');editor.placeCaret(editor.editor.querySelector('p'));editor.execCommand('formatBlock','h2');editor.execCommand('justifyCenter');
             const heading=!!editor.editor.querySelector('h2');editor.execCommand('insertUnorderedList');const list=!!editor.editor.querySelector('ul li');
             editor.setContent('<p>Link</p>');const range=document.createRange();range.selectNodeContents(editor.editor.querySelector('p'));const selection=getSelection();selection.removeAllRanges();selection.addRange(range);editor.rememberSelection();
-            document.execCommand('createLink',false,'https://example.test');editor.rememberSelection();editor.execCommand('unlink');
+            editor.execCommand('createLink','https://example.test');if (!editor.editor.querySelector('a')) throw Error('Missing link');editor.rememberSelection();editor.execCommand('unlink');
             return {heading,list,links:editor.editor.querySelectorAll('a').length,text:editor.editor.textContent};
         });
         assert.equal(result.heading,true);assert.equal(result.list,true);assert.equal(result.links,0);assert.equal(result.text,'Link');
@@ -1325,7 +1570,7 @@ function resolveChromiumExecutable() {
         assert.equal(result.loaded,result.applied);
     });
 
-    if (fs.existsSync(path.resolve(root,'../gwp_front/js/xoditor.js'))) {
+    if (!process.env.XODITOR_STANDALONE && fs.existsSync(path.resolve(root,'../gwp_front/js/xoditor.js'))) {
     await page.addScriptTag({path:path.resolve(root,'../gwp_front/js/xoditor.js')});
     await page.addScriptTag({path:path.resolve(root,'../gwp_front/js/sunEditor.js')});
     await check('Darta adapter recreates modal editors and preserves host save/load API', async () => {

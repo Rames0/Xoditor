@@ -1,4 +1,4 @@
-/*! Xoditor v1.0.0 | Open-source rich text editor
+/*! Xoditor v1.1.0 | Open-source rich text editor
  * Copyright (c) 2026 Ramesh Maharjan
  * https://xoditor.rameshmaharjan.info.np
  * Released under the MIT License. See LICENSE.
@@ -6,7 +6,7 @@
  */
 class Xoditor {
     // BEGIN GENERATED METADATA
-    static get version() { return "1.0.0"; }
+    static get version() { return "1.1.0"; }
     static get author() { return 'Ramesh Maharjan'; }
     static get license() { return "MIT"; }
     static get homepage() { return "https://xoditor.rameshmaharjan.info.np"; }
@@ -286,6 +286,7 @@ class Xoditor {
                     btn.className = 'word-toolbar-btn';
                     btn.innerHTML = buttons[tool].icon;
                     btn.title = buttons[tool].title;
+                    btn.dataset.editCommand = buttons[tool].command;
                     btn.onclick = (e) => {
                         e.preventDefault();
                         if (buttons[tool].command === 'foreColor' || buttons[tool].command === 'backColor') {
@@ -1075,50 +1076,312 @@ class Xoditor {
         return sizeMap[fontSize] || '3';
     }
 
+    // The public command API is shared by the toolbar, keyboard and extensions.
     execCommand(command, value = null) {
-        try {
-            this.editor.focus();
-            
-            if (command === 'undo') {
-                this.performUndo();
-                return;
-            } else if (command === 'redo') {
-                this.performRedo();
-                return;
-            } else if (command === 'createLink') {
-                if (value !== null && value !== undefined && value !== '') {
-                    const validUrl = this.validateUrl(value);
-                    if (validUrl) {
-                        document.execCommand(command, false, validUrl);
-                    } else {
-                        this.notify('Invalid URL format');
-                    }
-                } else {
-                    this.showLinkDialog();
-                }
-            } else if (command === 'insertImage') {
-                if (value !== null && value !== undefined && value !== '') {
-                    const validUrl = this.validateImageUrl(value);
-                    if (validUrl) {
-                        document.execCommand(command, false, validUrl);
-                    } else {
-                        this.notify('Invalid image URL format');
-                    }
-                } else {
-                    this.showImageDialog();
-                }
-            } else if (command === 'insertTable') {
-                this.insertTable();
-            } else if (command === 'print') {
-                this.printContent();
-            } else if (command === 'toggleHTML') {
-                this.toggleHTMLMode();
-            } else {
-                document.execCommand(command, false, value);
-            }
-        } catch (error) {
-            console.error('Command execution error:', error);
+        if (this.destroyed) return;
+        if (this.readOnly && !['print', 'toggleHTML'].includes(command)) return;
+        if (command === 'print') return this.printContent();
+        if (command === 'toggleHTML') return this.toggleHTMLMode();
+        if (this.htmlMode) {
+            if (command === 'undo') this.codeMirror?.undo();
+            if (command === 'redo') this.codeMirror?.redo();
+            return;
         }
+        if (command === 'undo') return this.performUndo();
+        if (command === 'redo') return this.performRedo();
+        // Validate all spellings before URL-bearing commands reach the DOM.
+        switch (String(command).toLowerCase()) {
+            case 'inserthtml': return this.insertMarkup(value);
+            case 'createlink': command = 'createLink'; break;
+            case 'insertimage': command = 'insertImage'; break;
+        }
+        this.restoreSelection();
+        if (command === 'insertTable') return this.insertTable();
+        if (command === 'createLink') {
+            if (value !== null && value !== undefined && value !== '') {
+                const valid = this.validateUrl(value);
+                if (!valid) {
+                    this.notify('Unsupported URL');
+                    return;
+                }
+                value = valid;
+            } else {
+                return this.showLinkDialog();
+            }
+        } else if (command === 'insertImage') {
+            if (value !== null && value !== undefined && value !== '') {
+                const valid = this.validateImageUrl(value);
+                if (!valid) {
+                    this.notify('Unsupported URL');
+                    return;
+                }
+                value = valid;
+            } else {
+                return this.showImageDialog();
+            }
+        }
+        this.runEditingCommand(command, value);
+    }
+
+    selectionElement(range) {
+        const node = range.startContainer;
+        if (node.nodeType === Node.TEXT_NODE) return node.parentElement;
+        if (range.collapsed) return node;
+        let child = node.childNodes[range.startOffset];
+        while (child?.firstChild) child = child.firstChild;
+        return child?.nodeType === 1 ? child : child?.parentElement || node;
+    }
+
+    hasDecoration(element, line) {
+        for (let el = element; el && el !== this.editor; el = el.parentElement) {
+            if (getComputedStyle(el).textDecorationLine.split(' ').includes(line)) return true;
+        }
+        return false;
+    }
+
+    // Isolate the selected branch before changing an enclosing link or decoration.
+    // Keep identities on one branch only when formatting splits an imported span.
+    isolateInline(node, ancestor) {
+        while (node.parentElement && node !== ancestor) {
+            const parent = node.parentElement;
+            for (const before of [true, false]) {
+                const clone = parent.cloneNode(false);
+                clone.removeAttribute('id');
+                if (before) {
+                    while (node.previousSibling) clone.prepend(node.previousSibling);
+                    if (clone.hasChildNodes()) parent.before(clone);
+                } else {
+                    while (node.nextSibling) clone.append(node.nextSibling);
+                    if (clone.hasChildNodes()) parent.after(clone);
+                }
+            }
+            node = parent;
+        }
+    }
+
+    editInlineRange(range, command, value, newTab = false) {
+        this.expandDevanagariSelection(range);
+        const line = command === 'underline' ? 'underline' : 'line-through';
+        const decoration = command === 'underline' || command === 'strikethrough';
+        const element = this.selectionElement(range);
+        const removeLine = decoration && this.hasDecoration(element, line);
+        const script = command === 'superscript' || command === 'subscript';
+        const tag = command === 'superscript' ? 'sup' : 'sub';
+        const activeScript = script && element.closest(tag);
+        const nodes = [];
+        const collapsed = range.collapsed;
+        if (collapsed) {
+            if (command === 'unlink') {
+                const link = element.closest('a');
+                if (link && this.editor.contains(link)) link.replaceWith(...link.childNodes);
+                return;
+            }
+            const text = document.createTextNode(command === 'createlink' ? value : '\u200b');
+            range.insertNode(text);
+            nodes.push({node:text, start:0, end:text.length});
+        } else {
+            const root = range.commonAncestorContainer;
+            const walker = document.createTreeWalker(root.nodeType === 3 ? root.parentElement : root, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                if (!range.intersectsNode(node) || !node.length || node.parentElement.closest('style,script,[contenteditable=false]')) continue;
+                if (node.parentElement.matches('table,tbody,thead,tfoot,tr,colgroup,ul,ol')) continue;
+                const start = node === range.startContainer ? range.startOffset : 0;
+                const end = node === range.endContainer ? range.endOffset : node.length;
+                if (end > start) nodes.push({node, start, end});
+            }
+        }
+        const selected = nodes.map(item => {
+            let node = item.node;
+            if (item.end < node.length) node.splitText(item.end);
+            if (item.start) node = node.splitText(item.start);
+            const ancestors = [];
+            for (let el = node.parentElement; el !== this.editor && el.matches('a,span,b,strong,i,em,u,s,strike,sub,sup,font,mark,small,big,code'); el = el.parentElement) {
+                ancestors.push(el);
+            }
+            for (const el of ancestors) {
+                const link = el.matches('a') && ['createlink','unlink'].includes(command);
+                const clear = command === 'removeformat';
+                const vertical = script && el.matches('sup,sub');
+                const strip = removeLine && getComputedStyle(el).textDecorationLine.includes(line);
+                if (!(link || clear || vertical || strip)) continue;
+                this.isolateInline(node, el);
+                if (clear) {
+                    for (const prop of ['font','font-size','font-family','font-style','font-weight','text-decoration','text-decoration-line','color','background-color','vertical-align']) el.style.removeProperty(prop);
+                }
+                if (strip) {
+                    const other = getComputedStyle(el).textDecorationLine.split(' ').filter(item => item !== line);
+                    el.style.textDecorationLine = other.join(' ') || 'none';
+                }
+                if (link || vertical || (clear && !el.matches('a,span'))) el.replaceWith(...el.childNodes);
+            }
+            let wrapper;
+            if (command === 'createlink') {
+                wrapper = document.createElement('a');
+                wrapper.setAttribute('href', value);
+                if (newTab) { wrapper.target = '_blank'; wrapper.rel = 'noopener noreferrer'; }
+            } else if (decoration && !removeLine) {
+                wrapper = document.createElement('span');
+                wrapper.style.textDecorationLine = line;
+            } else if (script && !activeScript) wrapper = document.createElement(tag);
+            if (collapsed && command !== 'createlink') {
+                const marker = document.createElement('span');
+                marker.dataset.editorTyping = '';
+                node.before(marker);
+                marker.append(node);
+                if (wrapper) { marker.before(wrapper); wrapper.append(marker); }
+            } else if (wrapper) { node.before(wrapper); wrapper.append(node); }
+            return node;
+        });
+        if (selected.length) {
+            const selection = window.getSelection();
+            const last = selected[selected.length - 1];
+            if (collapsed) selection.collapse(last, last.length);
+            else selection.setBaseAndExtent(selected[0], 0, last, last.length);
+        }
+    }
+
+    editBlocks(range, command, value) {
+        const selector = 'p,h1,h2,h3,h4,h5,h6,pre,blockquote,li,div,td,th';
+        const parent = this.selectionElement(range).closest(selector);
+        const candidates = range.collapsed && parent && parent !== this.editor && this.editor.contains(parent)
+            ? [parent] : Array.from(this.editor.querySelectorAll(selector)).filter(el => range.intersectsNode(el));
+        // In document order an ancestor immediately precedes its first matching descendant.
+        const blocks = candidates.filter((el, i) => !el.contains(candidates[i + 1] || null));
+        if (!blocks.length) {
+            const p = document.createElement('p');
+            const node = range.startContainer;
+            if (node.parentNode === this.editor && node.nodeType === 3) { node.before(p); p.append(node); }
+            else { p.append(document.createElement('br')); range.insertNode(p); }
+            blocks.push(p);
+        }
+        const alignment = {justifyleft:'left', justifyright:'right', justifycenter:'center', justifyfull:'justify'};
+        const listTag = command === 'insertorderedlist' ? 'ol' : 'ul';
+        const listCommand = ['insertorderedlist','insertunorderedlist'].includes(command);
+        const items = [...new Set(blocks.map(el => el.closest('li') || el))];
+        const removeList = listCommand && items.every(el => el.matches('li') && el.parentElement.matches(listTag));
+        const first = range.startContainer, last = range.endContainer;
+        const start = range.startOffset, end = range.endOffset;
+        const collapsed = range.collapsed;
+        const results = [];
+        for (const el of (listCommand || command === 'indent' || command === 'outdent' ? items : blocks)) {
+            let target = el;
+            if (Object.hasOwn(alignment,command)) el.style.textAlign = alignment[command];
+            else if (command === 'formatblock') {
+                const name = String(value).replace(/^<|>$/g,'').toLowerCase();
+                if (!/^(p|h[1-6]|pre|blockquote|div|address)$/.test(name)) return;
+                target = document.createElement(name);
+                if (el.matches('td,th,li')) {
+                    for (const child of [...el.childNodes]) if (!child.matches?.('ol,ul')) target.append(child);
+                    el.prepend(target);
+                } else {
+                    for (const attr of el.attributes) target.setAttribute(attr.name,attr.value);
+                    target.append(...el.childNodes);
+                    el.replaceWith(target);
+                }
+            } else if (command === 'indent' && el.matches('li')) {
+                const prev = el.previousElementSibling;
+                if (prev) {
+                    const type = el.parentElement.localName;
+                    let list = prev.querySelector(':scope > '+type+':last-child');
+                    if (!list) { list = document.createElement(type); prev.append(list); }
+                    list.append(el);
+                }
+            } else if (command === 'outdent' && el.matches('li') && el.parentElement.parentElement.matches('li')) {
+                const list = el.parentElement;
+                list.parentElement.after(el);
+                if (!list.children.length) list.remove();
+            } else if (listCommand || (command === 'outdent' && el.matches('li'))) {
+                const cell = el.matches('td,th');
+                const old = el.matches('li') ? el.parentElement : null;
+                const remove = removeList || command === 'outdent';
+                if (old) {
+                    const tail = old.cloneNode(false);
+                    tail.removeAttribute('id');
+                    while (el.nextSibling) tail.append(el.nextSibling);
+                    old.after(el);
+                    if (tail.children.length) el.after(tail);
+                    if (!old.children.length) old.remove();
+                }
+                target = document.createElement(remove ? 'p' : 'li');
+                if (!cell) for (const attr of el.attributes) target.setAttribute(attr.name,attr.value);
+                target.append(...el.childNodes);
+                if (remove) {
+                    el.replaceWith(target);
+                    for (const nested of target.querySelectorAll(':scope > ol,:scope > ul')) target.after(nested);
+                } else {
+                    let list = !cell && el.previousElementSibling;
+                    if (!list || !list.matches(listTag)) {
+                        list = document.createElement(listTag);
+                        if (cell) el.append(list); else el.before(list);
+                    }
+                    list.append(target);
+                    if (!cell) el.remove();
+                }
+            } else {
+                const margin = Math.max(0,parseFloat(getComputedStyle(el).marginLeft) + (command === 'indent' ? 40 : -40));
+                el.style.marginLeft = margin ? margin+'px' : '';
+            }
+            results.push(target);
+        }
+        const selection = window.getSelection();
+        if (first.nodeType === 3 && last.nodeType === 3 && this.editor.contains(first) && this.editor.contains(last)) {
+            selection.setBaseAndExtent(first,start,last,end);
+        } else {
+            const next = document.createRange();
+            next.setStart(results[0],0);
+            if (!collapsed) next.setEnd(results.at(-1),results.at(-1).childNodes.length);
+            selection.removeAllRanges();
+            selection.addRange(next);
+        }
+    }
+
+    runEditingCommand(command, value) {
+        if (this.destroyed || this.readOnly || this.htmlMode) return;
+        const key = String(command).toLowerCase();
+        const selection = window.getSelection();
+        if (!selection.rangeCount || !this.editor.contains(selection.getRangeAt(0).commonAncestorContainer)) return;
+        const range = selection.getRangeAt(0);
+        const element = this.selectionElement(range);
+        const cells = this.selectedTableCells();
+        if (cells.length > 1 && ['underline','strikethrough','superscript','subscript','removeformat',
+            'formatblock','justifyleft','justifyright','justifycenter','justifyfull'].includes(key)) {
+            for (const cell of cells) {
+                const part = document.createRange();
+                part.selectNodeContents(cell);
+                if (key.startsWith('justify')) cell.style.textAlign = key === 'justifyfull' ? 'justify' : key.slice(7);
+                else if (key === 'formatblock') this.editBlocks(part,key,value);
+                else if (!part.collapsed) this.editInlineRange(part,key,value);
+            }
+            this.changed();
+            return;
+        }
+        const styles = {forecolor:'color',backcolor:'background-color',hilitecolor:'background-color',fontname:'font-family',fontsize:'font-size'};
+        if (key === 'fontsize' && /^[1-7]$/.test(value)) {
+            value = ['x-small','small','medium','large','x-large','xx-large','xxx-large'][Number(value) - 1];
+        }
+        if (Object.hasOwn(styles,key)) return this.applyTextStyle(styles[key], value);
+        if (key === 'bold') return this.applyTextStyle('font-weight',this.selectionIsBold(range) ? 'normal' : 'bold');
+        if (key === 'italic') return this.applyTextStyle('font-style',this.isElementItalic(element) ? 'normal' : 'italic');
+        if (key === 'selectall') {
+            selection.selectAllChildren(this.editor);
+            this.rememberSelection();
+            return;
+        }
+        if (key === 'inserthorizontalrule') return this.insertMarkup('<hr>');
+        if (key === 'insertparagraph') return this.insertParagraphAtCursor();
+        if (key === 'insertlinebreak') return this.insertMarkup('<br>');
+        if (key === 'inserttext') this.insertAtSelection(document.createTextNode(value ?? ''));
+        else if (key === 'insertimage') {
+            const image = document.createElement('img');
+            image.src = value;
+            this.insertAtSelection(image);
+        } else if (['underline','strikethrough','superscript','subscript','removeformat','createlink','unlink'].includes(key)) {
+            this.editInlineRange(range,key,value);
+        } else if (['justifyleft','justifyright','justifycenter','justifyfull','formatblock','insertorderedlist','insertunorderedlist','indent','outdent'].includes(key)) {
+            this.editBlocks(range,key,value);
+        } else return;
+        this.changed();
     }
 
 notify(message) {
@@ -1207,7 +1470,7 @@ notify(message) {
                 if (existingLink && this.editor.contains(existingLink)) {
                     existingLink.replaceWith(...existingLink.childNodes);
                 } else {
-                    document.execCommand('unlink');
+                    this.execCommand('unlink');
                 }
                 dialog.remove();
                 this.linkDialog = null;
@@ -1249,7 +1512,7 @@ notify(message) {
                 const hasSelection = selNow && !selNow.isCollapsed && selNow.toString().length > 0;
 
                 if (hasSelection && (!displayText || displayText === selNow.toString())) {
-                    document.execCommand('createLink', false, validUrl);
+                    this.execCommand('createLink', validUrl);
                     if (openInNewTab && selNow.anchorNode) {
                         let parent = selNow.anchorNode.nodeType === 1 ? selNow.anchorNode : selNow.anchorNode.parentElement;
                         const created = parent?.closest('a') || parent?.querySelector(`a[href="${validUrl}"]`);
@@ -1276,7 +1539,7 @@ notify(message) {
                         selNow?.removeAllRanges();
                         selNow?.addRange(newRange);
                     } else {
-                        document.execCommand('insertHTML', false, link.outerHTML);
+                        this.execCommand('insertHTML', link.outerHTML);
                     }
                 }
             }
@@ -1370,7 +1633,7 @@ notify(message) {
                 } else {
                     const reader = new FileReader();
                     reader.onload = () => {
-                        document.execCommand('insertImage', false, reader.result);
+                        this.execCommand('insertImage', reader.result);
                         this.changed?.();
                     };
                     reader.readAsDataURL(fileInput.files[0]);
@@ -1419,10 +1682,10 @@ notify(message) {
                     sel?.removeAllRanges();
                     sel?.addRange(newRange);
                 } else {
-                    document.execCommand('insertHTML', false, img.outerHTML);
+                    this.execCommand('insertHTML', img.outerHTML);
                 }
             } else {
-                document.execCommand('insertImage', false, validUrl);
+                this.execCommand('insertImage', validUrl);
             }
 
             this.changed?.();
@@ -1555,7 +1818,7 @@ notify(message) {
         tableHTML += '</table><p></p>';
         
         this.editor.focus();
-        document.execCommand('insertHTML', false, tableHTML);
+        this.execCommand('insertHTML', tableHTML);
         
         setTimeout(() => this.enhanceWordTables(), 100);
     }
@@ -1756,7 +2019,7 @@ notify(message) {
             
             if ((matchCase && selectedText === findText) || 
                 (!matchCase && selectedText.toLowerCase() === findText.toLowerCase())) {
-                document.execCommand('insertText', false, replaceText);
+                this.execCommand('insertText', replaceText);
                 this.findNext();
             }
         }
@@ -1917,7 +2180,7 @@ notify(message) {
                 const htmlData = e.clipboardData.getData('text/html') || e.clipboardData.getData('text/plain');
                 if (htmlData) {
                     const formatted = this.formatHTML(htmlData);
-                    document.execCommand('insertText', false, formatted);
+                    this.execCommand('insertText', formatted);
                 }
             } else {
                 const htmlData = e.clipboardData.getData('text/html');
@@ -1925,9 +2188,9 @@ notify(message) {
 
                 if (htmlData) {
                     const sanitizedHtml = this.sanitizeHtml(htmlData);
-                    document.execCommand('insertHTML', false, sanitizedHtml);
+                    this.execCommand('insertHTML', sanitizedHtml);
                 } else if (textData) {
-                    document.execCommand('insertText', false, textData);
+                    this.execCommand('insertText', textData);
                 }
             }
         });
@@ -2710,25 +2973,7 @@ notify(message) {
             
             this.editor.focus();
             
-            try {
-                if (command === 'backColor') {
-                    // Use both hiliteColor and backColor for better compatibility
-                    document.execCommand('hiliteColor', false, color);
-                    if (!document.queryCommandSupported('hiliteColor')) {
-                        document.execCommand('backColor', false, color);
-                    }
-                    // Also apply inline style for better compatibility
-                    this.applyInlineColorStyle('background-color', color);
-                } else {
-                    document.execCommand('foreColor', false, color);
-                    // Apply inline style for better compatibility
-                    this.applyInlineColorStyle('color', color);
-                }
-            } catch (error) {
-                console.warn('execCommand failed, using inline styles:', error);
-                this.applyInlineColorStyle(command === 'backColor' ? 'background-color' : 'color', color);
-            }
-            
+            this.applyInlineColorStyle(command === 'backColor' ? 'background-color' : 'color', color);
             picker.remove();
         };
         
@@ -2801,7 +3046,7 @@ notify(message) {
         // Update font family
         if (fontDropdown) {
             try {
-                const fontName = document.queryCommandValue('fontName');
+                const fontName = getComputedStyle(this.selectionElement(selection.getRangeAt(0))).fontFamily;
                 if (fontName && fontName !== 'false') {
                     const cleanFont = fontName.replace(/["']/g, '').split(',')[0].trim();
                     if (this.options.fonts.includes(cleanFont)) {
@@ -2834,17 +3079,21 @@ notify(message) {
     }
 
     updateButtonStates() {
-        const commands = ['bold', 'italic', 'underline', 'strikeThrough'];
-        commands.forEach(command => {
-            const btn = this.toolbar.querySelector(`[title*="${command.charAt(0).toUpperCase() + command.slice(1)}"]`);
-            if (btn) {
-                if (document.queryCommandState(command)) {
-                    btn.classList.add('active');
-                } else {
-                    btn.classList.remove('active');
-                }
-            }
-        });
+        const selection = window.getSelection();
+        if (!selection.rangeCount || !this.editor.contains(selection.anchorNode)) return;
+        const element = this.selectionElement(selection.getRangeAt(0));
+        const active = {
+            bold: this.isElementBold(element), italic: this.isElementItalic(element),
+            underline: this.hasDecoration(element, 'underline'),
+            strikeThrough: this.hasDecoration(element, 'line-through'),
+            subscript: !!element.closest('sub'), superscript: !!element.closest('sup')
+        };
+        for (const button of this.toolbar.querySelectorAll('[data-edit-command]')) {
+            const key = button.dataset.editCommand;
+            if (!Object.hasOwn(active,key)) continue;
+            button.classList.toggle('active', active[key]);
+            button.setAttribute('aria-pressed', String(active[key]));
+        }
     }
 
     isElementBold(element) {
@@ -2862,10 +3111,10 @@ notify(message) {
         return style.textDecoration.includes('underline');
     }
 
-    updateWordCount() {
+    updateWordCount(html) {
         if (!this.options.wordCount || !this.wordCountDisplay) return;
         
-        const documentText = new DOMParser().parseFromString(this.getContent().replace(/>\s+</g, '><'), 'text/html');
+        const documentText = new DOMParser().parseFromString((html ?? this.getContent()).replace(/>\s+</g, '><'), 'text/html');
         documentText.querySelectorAll('script,style,template').forEach(node => node.remove());
         documentText.querySelectorAll('p,div,li,tr,td,th,h1,h2,h3,h4,h5,h6,blockquote,pre,br').forEach(node => node.appendChild(documentText.createTextNode(' ')));
         const text = (documentText.body.textContent || '').replace(/[\u200b\ufeff]/g, '').replace(/\s+/g, ' ').trim();
@@ -3202,7 +3451,7 @@ notify(message) {
     handleHTMLKeydown(e) {
         if (e.key === 'Tab') {
             e.preventDefault();
-            document.execCommand('insertText', false, '  ');
+            this.execCommand('insertText', '  ');
         } else if (e.key === 'Enter') {
             e.preventDefault();
             const selection = window.getSelection();
