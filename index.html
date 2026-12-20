@@ -5,7 +5,11 @@
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-6FBGF2Q5SP"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
-        function gtag() { window.dataLayer.push(arguments); }
+
+        function gtag() {
+            window.dataLayer.push(arguments);
+        }
+
         gtag('js', new Date());
         gtag('config', 'G-6FBGF2Q5SP');
     </script>
@@ -170,7 +174,8 @@
                                                                                                  href="dist/xoditor.min.css"
                                                                                                  target="_blank"
                                                                                                  rel="noopener noreferrer">View
-                    stylesheet ↓</a></div>
+                    stylesheet ↓</a>
+                <p><a href="#npm-install">Install with npm</a></p></div>
             <div class="code-window">
                 <div class="code-title"><span>index.html</span>
                     <button id="copy-install">Copy snippet</button>
@@ -200,7 +205,8 @@
                 <h2>A clear path from demo to app.</h2></div>
         </div>
         <div class="docs-grid">
-            <aside><a href="#getting-started">Getting started</a><a href="#configuration">Configuration</a><a
+            <aside><a href="#getting-started">Getting started</a><a href="#npm-install">Install with npm</a><a
+                    href="#configuration">Configuration</a><a
                     href="#api">Content API</a><a href="#tool-reference">Tool reference</a><a href="#integration-notes">Integration
                 notes</a></aside>
             <div class="docs-content">
@@ -210,6 +216,23 @@
                         fonts. The stylesheet and script are also available under <code>/dist/</code> on this site.</p>
                     <p>Create a textarea or div, then pass its selector to <code>new Xoditor()</code>. Keep the returned
                         instance to read or replace content.</p></article>
+                <article id="npm-install">
+                    <h3>Install with npm</h3>
+                    <p>Install the <a href="https://www.npmjs.com/package/xoditor">Xoditor npm package</a> in your
+                        project.</p>
+                    <pre tabindex="0" aria-label="npm install command"><code>npm install xoditor</code></pre>
+                    <p>Add a <code>&lt;textarea id="editor"&gt;&lt;/textarea&gt;</code> to your page. In a browser entry
+                        point
+                        with a bundler that supports CSS imports, initialize the editor after the textarea is available.
+                    </p>
+                    <pre tabindex="0" aria-label="Xoditor npm JavaScript example"><code>import Xoditor from 'xoditor';
+import 'xoditor/style.css';
+
+const editor = new Xoditor('#editor');</code></pre>
+                    <p>For bundled Nepali fonts, also import <code>xoditor/fonts/fonts.css</code>. In a server-rendered
+                        app, load Xoditor on the client and call <code>editor.destroy()</code> when the component
+                        unmounts.</p>
+                </article>
                 <article id="configuration"><h3>Configuration</h3>
                     <div class="table-scroll" tabindex="0" role="region" aria-label="Editor configuration options">
                         <table>
