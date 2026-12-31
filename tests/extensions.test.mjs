@@ -24,7 +24,10 @@ test('cleanup is LIFO, idempotent and runs all disposers on error', () => {
     const extensions = new Extensions();
     const calls = [];
     extensions.addCleanup(() => calls.push(1));
-    extensions.addCleanup(() => { calls.push(2); throw new Error('fixture'); });
+    extensions.addCleanup(() => {
+        calls.push(2);
+        throw new Error('fixture');
+    });
     assert.throws(() => extensions.destroy(), AggregateError);
     extensions.destroy();
     assert.deepEqual(calls, [2, 1]);

@@ -24,7 +24,8 @@ const server = http.createServer((request, response) => {
         server.once('error', reject);
         server.listen(0, '127.0.0.1', resolve);
     });
-    const executablePath = process.env.TEST_CHROMIUM_EXECUTABLE ??
+    const executablePath =
+        process.env.TEST_CHROMIUM_EXECUTABLE ??
         ['/usr/bin/brave-browser', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(file => fs.existsSync(file));
     const browser = await chromium.launch({executablePath});
     try {
@@ -36,10 +37,12 @@ const server = http.createServer((request, response) => {
             let disposed = 0;
             const first = new Xoditor('#one', {
                 autoSave: false,
-                plugins: [editor => {
-                    editor.registerCommand('fixture:insert', ed => ed.insertMarkup('<p>नमस्ते</p>'));
-                    return () => disposed++;
-                }]
+                plugins: [
+                    editor => {
+                        editor.registerCommand('fixture:insert', ed => ed.insertMarkup('<p>नमस्ते</p>'));
+                        return () => disposed++;
+                    }
+                ]
             });
             const second = new Xoditor('#two', {autoSave: false});
             first.on('change', ({html}) => changes.push(html));
@@ -54,14 +57,18 @@ const server = http.createServer((request, response) => {
             return {firstText, secondText, changes, disposed};
         });
         assert.deepEqual(result, {
-            firstText: 'नमस्ते', secondText: '',
-            changes: ['<p>नमस्ते</p>'], disposed: 1
+            firstText: 'नमस्ते',
+            secondText: '',
+            changes: ['<p>नमस्ते</p>'],
+            disposed: 1
         });
         console.log('PASS browser module import, plugin command, change event, read-only and cleanup');
     } finally {
         await browser.close();
     }
-})().catch(error => {
-    console.error(error);
-    process.exitCode = 1;
-}).finally(() => server.close());
+})()
+    .catch(error => {
+        console.error(error);
+        process.exitCode = 1;
+    })
+    .finally(() => server.close());

@@ -1,0 +1,11 @@
+{
+    "printWidth": 120,
+    "tabWidth": 4,
+    "singleQuote": true,
+    "bracketSpacing": false,
+    "trailingComma": "none",
+    "arrowParens": "avoid",
+    "embeddedLanguageFormatting": "off",
+    "endOfLine": "lf",
+    "overrides": [{"files": ["*.md", "*.yml"], "options": {"tabWidth": 2}}]
+}

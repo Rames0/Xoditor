@@ -44,21 +44,31 @@ export class Xoditor extends BrowserEditor {
         return handler ? handler(this, value) : this.execCommand(name, value);
     }
 
-    getHTML() { return this.getContent(); }
-    setHTML(html) { this.setContent(html); }
+    getHTML() {
+        return this.getContent();
+    }
+    setHTML(html) {
+        this.setContent(html);
+    }
     getText() {
         const doc = new DOMParser().parseFromString(this.getContent(), 'text/html');
         doc.querySelectorAll('style,script,template').forEach(node => node.remove());
         return doc.body.textContent;
     }
-    clear() { this.setContent(''); }
+    clear() {
+        this.setContent('');
+    }
     focus() {
         if (this.destroyed) return;
         if (this.htmlMode && this.codeMirror) this.codeMirror.focus();
         else this.restoreSelection();
     }
-    undo() { return this.execCommand('undo'); }
-    redo() { return this.execCommand('redo'); }
+    undo() {
+        return this.execCommand('undo');
+    }
+    redo() {
+        return this.execCommand('redo');
+    }
 
     destroy() {
         if (this.destroyed) return;

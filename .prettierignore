@@ -1,0 +1,11 @@
+# Generated, minified, third-party and build output
+dist/
+public/
+vendor/
+test-results/
+package-lock.json
+THIRD_PARTY_NOTICES.md
+googlebf2522c5c08a9d4b.html
+# Clipboard and document fixtures: whitespace is part of the test input
+tests/fixtures/
+.idea/

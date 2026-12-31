@@ -26,10 +26,29 @@ export interface XoditorOptions {
     stickyToolbar?: boolean;
     wordCount?: boolean;
     maxImageBytes?: number;
+    spellCheck?: boolean;
+    /** Extra words accepted by the offline spelling checker. */
+    dictionary?: string[];
+    downloadName?: string;
+    codeHeight?: string | number;
+    stickyToolbarOffset?: number;
+    smartQuotes?: boolean;
+    autoCorrect?: boolean;
+    autoFormat?: boolean;
     uploadImage?: (file: File) => string | Promise<string>;
     onChange?: (html: string, editor: Xoditor) => void;
     plugins?: Plugin[];
     [legacyOption: string]: unknown;
+}
+
+export interface PageLayout {
+    size: 'A4' | 'A3' | 'A5' | 'Letter' | 'Legal';
+    orientation: 'portrait' | 'landscape';
+    /** Margins in millimetres, 0 to 50. */
+    top: number;
+    right: number;
+    bottom: number;
+    left: number;
 }
 
 export declare class Xoditor {
@@ -43,6 +62,9 @@ export declare class Xoditor {
     readonly container: HTMLElement;
     readonly readOnly: boolean;
     readonly destroyed?: boolean;
+    readonly htmlMode: boolean;
+    /** Upper bound for the total size of undo snapshots, in characters. Default 20,000,000. */
+    maxUndoChars?: number;
     on(event: 'change', listener: (event: ChangeEvent) => void): () => void;
     registerCommand<T, R>(name: string, handler: Command<T, R>): () => void;
     execute(name: string, value?: unknown): unknown;
@@ -51,6 +73,7 @@ export declare class Xoditor {
     insertMarkup(html: string): void;
     getHTML(): string;
     setHTML(html: string): void;
+    /** After destroy(), returns the final document HTML. */
     getContent(): string;
     setContent(html: string): void;
     getText(): string;
@@ -59,6 +82,15 @@ export declare class Xoditor {
     undo(): void;
     redo(): void;
     setReadOnly(value: boolean): void;
+    /** Switch between the visual editor and the HTML source view. */
+    toggleHTMLMode(): void;
+    /** Replace the HTML source while the source view is open. */
+    setSourceContent(html: string): void;
+    setPageLayout(layout: PageLayout): void;
+    insertImageFile(file: File): Promise<void>;
+    printContent(): void;
+    downloadHtml(): void;
+    toggleFullscreen(): void;
     destroy(): void;
 }
 

@@ -2,44 +2,57 @@
 
 /* Enhanced font family support */
 /* Global font fallbacks and enforcement */
-[style*="font-family: Arial"], [style*="font-family: 'Arial'"] { 
-    font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif !important; 
+[style*='font-family: Arial'],
+[style*="font-family: 'Arial'"] {
+    font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif !important;
 }
-[style*="font-family: 'Times New Roman'"], [style*="font-family: Times New Roman"] { 
-    font-family: 'Times New Roman', Times, serif !important; 
+[style*="font-family: 'Times New Roman'"],
+[style*='font-family: Times New Roman'] {
+    font-family: 'Times New Roman', Times, serif !important;
 }
-[style*="font-family: Calibri"], [style*="font-family: 'Calibri'"] { 
-    font-family: Calibri, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important; 
+[style*='font-family: Calibri'],
+[style*="font-family: 'Calibri'"] {
+    font-family: Calibri, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
 }
-[style*="font-family: Verdana"], [style*="font-family: 'Verdana'"] { 
-    font-family: Verdana, Geneva, Tahoma, sans-serif !important; 
+[style*='font-family: Verdana'],
+[style*="font-family: 'Verdana'"] {
+    font-family: Verdana, Geneva, Tahoma, sans-serif !important;
 }
-[style*="font-family: Kalimati"], [style*="font-family: 'Kalimati'"] { 
-    font-family: 'Kalimati', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important; 
+[style*='font-family: Kalimati'],
+[style*="font-family: 'Kalimati'"] {
+    font-family: 'Kalimati', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important;
 }
-[style*="font-family: Kokila"], [style*="font-family: 'Kokila'"] { 
-    font-family: 'Kokila', 'Devanagari Sangam MN', 'Noto Serif Devanagari', serif !important; 
+[style*='font-family: Kokila'],
+[style*="font-family: 'Kokila'"] {
+    font-family: 'Kokila', 'Devanagari Sangam MN', 'Noto Serif Devanagari', serif !important;
 }
-[style*="font-family: Preeti"], [style*="font-family: 'Preeti'"] { 
-    font-family: 'Preeti', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important; 
+[style*='font-family: Preeti'],
+[style*="font-family: 'Preeti'"] {
+    font-family: 'Preeti', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important;
 }
-[style*="font-family: Sagarmatha"], [style*="font-family: 'Sagarmatha'"] { 
-    font-family: 'Sagarmatha', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important; 
+[style*='font-family: Sagarmatha'],
+[style*="font-family: 'Sagarmatha'"] {
+    font-family: 'Sagarmatha', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important;
 }
-[style*="font-family: Kantipur"], [style*="font-family: 'Kantipur'"] { 
-    font-family: 'Kantipur', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important; 
+[style*='font-family: Kantipur'],
+[style*="font-family: 'Kantipur'"] {
+    font-family: 'Kantipur', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important;
 }
-[style*="font-family: 'Fontasy Himali'"], [style*="font-family: Fontasy Himali"] { 
-    font-family: 'Fontasy Himali', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important; 
+[style*="font-family: 'Fontasy Himali'"],
+[style*='font-family: Fontasy Himali'] {
+    font-family: 'Fontasy Himali', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important;
 }
-[style*="font-family: 'Courier New'"], [style*="font-family: Courier New"] { 
-    font-family: 'Courier New', Courier, Monaco, Consolas, monospace !important; 
+[style*="font-family: 'Courier New'"],
+[style*='font-family: Courier New'] {
+    font-family: 'Courier New', Courier, Monaco, Consolas, monospace !important;
 }
-[style*="font-family: Georgia"], [style*="font-family: 'Georgia'"] { 
-    font-family: Georgia, 'Times New Roman', Times, serif !important; 
+[style*='font-family: Georgia'],
+[style*="font-family: 'Georgia'"] {
+    font-family: Georgia, 'Times New Roman', Times, serif !important;
 }
-[style*="font-family: Helvetica"], [style*="font-family: 'Helvetica'"] { 
-    font-family: Helvetica, Arial, sans-serif !important; 
+[style*='font-family: Helvetica'],
+[style*="font-family: 'Helvetica'"] {
+    font-family: Helvetica, Arial, sans-serif !important;
 }
 
 .xoditor {
@@ -50,7 +63,7 @@
     background: #fff;
     width: 100%;
     box-sizing: border-box;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     display: flex;
     flex-direction: column;
     transition: all 0.3s ease;
@@ -111,7 +124,7 @@ body.editor-fullscreen {
     background: #e1ecf4;
     border-color: #0078d4;
     transform: translateY(-1px);
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .word-toolbar-btn:active,
@@ -147,7 +160,7 @@ body.editor-fullscreen {
     max-width: 90px;
     border-radius: 2px;
     transition: all 0.1s ease;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
     box-sizing: border-box;
     vertical-align: top;
     margin: 1px;
@@ -157,7 +170,7 @@ body.editor-fullscreen {
 .word-dropdown-btn:hover {
     border-color: #0078d4;
     background: #f3f2f1;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .word-dropdown-btn .dropdown-text {
@@ -203,7 +216,7 @@ body.editor-fullscreen {
     background: white;
     border: 1px solid #d1d1d1;
     border-radius: 2px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     z-index: 1000;
     max-height: 250px;
     overflow-y: auto;
@@ -427,15 +440,21 @@ body.editor-fullscreen {
     background: white;
     border: 1px solid #d1d1d1;
     border-radius: 4px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     z-index: 1000;
     padding: 12px;
     animation: fadeIn 0.2s ease;
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
 }
 
 .table-grid-container {
@@ -546,12 +565,12 @@ body.editor-fullscreen {
 
 /* Auto-height editor */
 .xoditor.auto-height,
-.xoditor[data-auto-height="true"] {
+.xoditor[data-auto-height='true'] {
     height: auto;
 }
 
 .xoditor.auto-height .editor-content,
-.xoditor[data-auto-height="true"] .editor-content {
+.xoditor[data-auto-height='true'] .editor-content {
     height: auto !important;
     overflow-y: visible;
     flex: none;
@@ -567,82 +586,82 @@ body.editor-fullscreen {
     /* Allow font elements to keep their specific font-family */
 }
 
-.editor-content span[style*="font-family"] {
+.editor-content span[style*='font-family'] {
     /* Preserve specific font-family styles */
 }
 
-.editor-content span[style*="font-size"] {
+.editor-content span[style*='font-size'] {
     /* Preserve specific font-size styles */
 }
 
 /* Font family enforcement with proper fallbacks */
-.editor-content [style*="font-family: Arial"],
+.editor-content [style*='font-family: Arial'],
 .editor-content [style*="font-family: 'Arial'"] {
     font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif !important;
 }
 
 .editor-content [style*="font-family: 'Times New Roman'"],
-.editor-content [style*="font-family: Times New Roman"] {
+.editor-content [style*='font-family: Times New Roman'] {
     font-family: 'Times New Roman', Times, serif !important;
 }
 
-.editor-content [style*="font-family: Calibri"],
+.editor-content [style*='font-family: Calibri'],
 .editor-content [style*="font-family: 'Calibri'"] {
     font-family: Calibri, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
 }
 
-.editor-content [style*="font-family: Verdana"],
+.editor-content [style*='font-family: Verdana'],
 .editor-content [style*="font-family: 'Verdana'"] {
     font-family: Verdana, Geneva, Tahoma, sans-serif !important;
 }
 
-.editor-content [style*="font-family: Kalimati"],
+.editor-content [style*='font-family: Kalimati'],
 .editor-content [style*="font-family: 'Kalimati'"] {
     font-family: 'Kalimati', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important;
 }
 
-.editor-content [style*="font-family: Kokila"],
+.editor-content [style*='font-family: Kokila'],
 .editor-content [style*="font-family: 'Kokila'"] {
     font-family: 'Kokila', 'Devanagari Sangam MN', 'Noto Serif Devanagari', serif !important;
 }
 
-.editor-content [style*="font-family: Preeti"],
+.editor-content [style*='font-family: Preeti'],
 .editor-content [style*="font-family: 'Preeti'"] {
     font-family: 'Preeti', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important;
 }
 
-.editor-content [style*="font-family: Sagarmatha"],
+.editor-content [style*='font-family: Sagarmatha'],
 .editor-content [style*="font-family: 'Sagarmatha'"] {
     font-family: 'Sagarmatha', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important;
 }
 
-.editor-content [style*="font-family: Kantipur"],
+.editor-content [style*='font-family: Kantipur'],
 .editor-content [style*="font-family: 'Kantipur'"] {
     font-family: 'Kantipur', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important;
 }
 
 .editor-content [style*="font-family: 'Fontasy Himali'"],
-.editor-content [style*="font-family: Fontasy Himali"] {
+.editor-content [style*='font-family: Fontasy Himali'] {
     font-family: 'Fontasy Himali', 'Devanagari Sangam MN', 'Noto Sans Devanagari', sans-serif !important;
 }
 
 .editor-content [style*="font-family: 'Courier New'"],
-.editor-content [style*="font-family: Courier New"] {
+.editor-content [style*='font-family: Courier New'] {
     font-family: 'Courier New', Courier, Monaco, Consolas, monospace !important;
 }
 
-.editor-content [style*="font-family: Georgia"],
+.editor-content [style*='font-family: Georgia'],
 .editor-content [style*="font-family: 'Georgia'"] {
     font-family: Georgia, 'Times New Roman', Times, serif !important;
 }
 
-.editor-content [style*="font-family: Helvetica"],
+.editor-content [style*='font-family: Helvetica'],
 .editor-content [style*="font-family: 'Helvetica'"] {
     font-family: Helvetica, Arial, sans-serif !important;
 }
 
 /* Font size enforcement - preserve specific sizes */
-.editor-content [style*="font-size"] {
+.editor-content [style*='font-size'] {
     /* Allow specific font sizes to be preserved */
 }
 
@@ -676,7 +695,8 @@ body.editor-fullscreen {
     line-height: 1.15;
 }
 
-.editor-content ul, .editor-content ol {
+.editor-content ul,
+.editor-content ol {
     margin: 12px 0;
     padding-left: 30px;
 }
@@ -713,17 +733,23 @@ body.editor-fullscreen {
 }
 
 /* Text elements preserve parent font properties */
-.editor-content h1, .editor-content h2, .editor-content h3,
-.editor-content h4, .editor-content h5, .editor-content h6 {
+.editor-content h1,
+.editor-content h2,
+.editor-content h3,
+.editor-content h4,
+.editor-content h5,
+.editor-content h6 {
     margin: 12px 0 6px 0;
     line-height: 1.2;
 }
 
-.editor-content strong, .editor-content b {
+.editor-content strong,
+.editor-content b {
     font-weight: bold;
 }
 
-.editor-content em, .editor-content i {
+.editor-content em,
+.editor-content i {
     font-style: italic;
 }
 
@@ -789,22 +815,38 @@ body.editor-fullscreen {
     color: #495057;
 }
 
-.xoditor.html-mode .word-toolbar-btn[title*="HTML"] {
+.xoditor.html-mode .word-toolbar-btn[title*='HTML'] {
     background: #0078d4 !important;
     color: white !important;
 }
 
-
-
 /* HTML Syntax Highlighting */
-.html-tag { color: #569cd6 !important; }           /* Light blue tags */
-.html-tag-name { color: #4ec9b0 !important; font-weight: bold; } /* Teal tag names */
-.html-attribute { color: #9cdcfe !important; }      /* Light blue attributes */
-.html-attribute-value { color: #ce9178 !important; } /* Orange strings */
-.html-comment { color: #6a9955 !important; font-style: italic; } /* Green comments */
-.html-entity { color: #d16969 !important; }         /* Red entities */
-.html-doctype { color: #808080 !important; }        /* Gray doctype */
-.html-text { color: #d4d4d4 !important; }           /* Light gray text content */
+.html-tag {
+    color: #569cd6 !important;
+} /* Light blue tags */
+.html-tag-name {
+    color: #4ec9b0 !important;
+    font-weight: bold;
+} /* Teal tag names */
+.html-attribute {
+    color: #9cdcfe !important;
+} /* Light blue attributes */
+.html-attribute-value {
+    color: #ce9178 !important;
+} /* Orange strings */
+.html-comment {
+    color: #6a9955 !important;
+    font-style: italic;
+} /* Green comments */
+.html-entity {
+    color: #d16969 !important;
+} /* Red entities */
+.html-doctype {
+    color: #808080 !important;
+} /* Gray doctype */
+.html-text {
+    color: #d4d4d4 !important;
+} /* Light gray text content */
 
 .html-cdata {
     color: #608b4e !important;
@@ -877,7 +919,7 @@ body.editor-fullscreen {
     display: grid;
     grid-template-columns: repeat(8, 20px);
     gap: 4px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     z-index: 1000;
     animation: fadeIn 0.2s ease;
 }
@@ -895,7 +937,7 @@ body.editor-fullscreen {
 .color-option:hover {
     border-color: #0078d4;
     transform: scale(1.1);
-    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
     z-index: 1;
 }
 
@@ -914,7 +956,7 @@ body.editor-fullscreen {
     font-size: 11px;
     color: #666;
     min-height: 28px;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.5);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 .word-count-display {
@@ -1015,8 +1057,8 @@ body.editor-fullscreen {
     color: #333;
 }
 
-.input-group input[type="text"],
-.input-group input[type="number"] {
+.input-group input[type='text'],
+.input-group input[type='number'] {
     width: 100%;
     padding: 8px 12px;
     border: 1px solid #ddd;
@@ -1026,8 +1068,8 @@ body.editor-fullscreen {
     box-sizing: border-box;
 }
 
-.input-group input[type="text"]:focus,
-.input-group input[type="number"]:focus {
+.input-group input[type='text']:focus,
+.input-group input[type='number']:focus {
     outline: none;
     border-color: #0078d4;
     box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.2);
@@ -1047,7 +1089,7 @@ body.editor-fullscreen {
     cursor: pointer;
 }
 
-.options-group input[type="checkbox"] {
+.options-group input[type='checkbox'] {
     margin: 0;
 }
 
@@ -1076,7 +1118,7 @@ body.editor-fullscreen {
     background: #106ebe;
     border-color: #106ebe;
     transform: translateY(-1px);
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .button-group button:active {
@@ -1155,61 +1197,61 @@ body.editor-fullscreen {
         gap: 1px;
         flex-wrap: wrap;
     }
-    
+
     .word-toolbar-btn {
         padding: 3px 6px;
         height: 20px;
         min-width: 20px;
         font-size: 12px;
     }
-    
+
     .word-dropdown-btn {
         min-width: 70px;
         max-width: 70px;
         font-size: 10px;
         height: 20px;
     }
-    
+
     .size-btn {
         min-width: 35px !important;
         max-width: 35px !important;
     }
-    
+
     .font-menu {
         min-width: 180px;
         max-height: 250px;
     }
-    
+
     .size-menu {
         min-width: 100px;
     }
-    
+
     .editor-content {
         padding: 12px 16px;
         font-size: 10pt;
     }
-    
+
     .dialog-content {
         margin: 20px;
         min-width: auto;
         max-width: calc(100vw - 40px);
     }
-    
+
     .font-search-input,
     .custom-size-input {
         font-size: 10px;
     }
-    
+
     .font-item,
     .size-item {
         padding: 6px 8px;
     }
-    
+
     .font-name,
     .size-value {
         font-size: 10px;
     }
-    
+
     .font-preview,
     .size-preview {
         font-size: 10px;
@@ -1220,30 +1262,30 @@ body.editor-fullscreen {
     .editor-toolbar {
         padding: 1px 2px;
     }
-    
+
     .word-dropdown-btn {
         min-width: 60px;
         max-width: 60px;
         font-size: 9px;
         height: 18px;
     }
-    
+
     .size-btn {
         min-width: 30px !important;
         max-width: 30px !important;
     }
-    
+
     .word-toolbar-btn {
         height: 18px;
         min-width: 18px;
         font-size: 10px;
         padding: 2px 4px;
     }
-    
+
     .font-menu {
         min-width: 160px;
     }
-    
+
     .size-menu {
         min-width: 90px;
     }
@@ -1256,24 +1298,24 @@ body.editor-fullscreen {
         color-adjust: exact !important;
         print-color-adjust: exact !important;
     }
-    
+
     @page {
         margin: 15mm;
         size: A4;
     }
-    
+
     .xoditor {
         border: none;
         background: transparent;
         width: 100%;
         box-shadow: none;
     }
-    
+
     .editor-toolbar,
     .editor-status-bar {
         display: none !important;
     }
-    
+
     .editor-content {
         padding: 0;
         min-height: auto;
@@ -1284,23 +1326,24 @@ body.editor-fullscreen {
         background: transparent;
         overflow: visible;
     }
-    
+
     .editor-content p {
         margin: 0 0 10px 0;
         page-break-inside: avoid;
     }
-    
-    .editor-content ul, .editor-content ol {
+
+    .editor-content ul,
+    .editor-content ol {
         margin: 10px 0;
         padding-left: 30px;
         page-break-inside: avoid;
     }
-    
+
     .editor-content li {
         margin: 5px 0;
         page-break-inside: avoid;
     }
-    
+
     .editor-content img {
         max-width: 100%;
         height: auto;
@@ -1309,12 +1352,12 @@ body.editor-fullscreen {
         border: none;
         box-shadow: none;
     }
-    
+
     .editor-content a {
         color: inherit;
         text-decoration: underline;
     }
-    
+
     .editor-content table {
         border-collapse: collapse;
         width: 100%;
@@ -1324,21 +1367,20 @@ body.editor-fullscreen {
         page-break-inside: avoid;
         box-shadow: none;
     }
-    
-    
-    .editor-content table td, .editor-content table th {
+
+    .editor-content table td,
+    .editor-content table th {
         padding: 8px;
         text-align: left;
         vertical-align: top;
         page-break-inside: avoid;
     }
-    
-    
+
     .editor-content table th {
         background-color: #f2f2f2 !important;
         font-weight: bold;
     }
-    
+
     .editor-content hr {
         border: none;
         border-top: 1px solid #000;
@@ -1346,29 +1388,31 @@ body.editor-fullscreen {
         page-break-after: avoid;
         background: none;
     }
-    
-    .editor-content strong, .editor-content b {
+
+    .editor-content strong,
+    .editor-content b {
         font-weight: bold;
     }
-    
-    .editor-content em, .editor-content i {
+
+    .editor-content em,
+    .editor-content i {
         font-style: italic;
     }
-    
+
     .editor-content u {
         text-decoration: underline;
     }
-    
+
     .editor-content sub {
         vertical-align: sub;
         font-size: smaller;
     }
-    
+
     .editor-content sup {
         vertical-align: super;
         font-size: smaller;
     }
-    
+
     /* Hide any editor-specific elements */
     .color-picker,
     .table-grid,
@@ -1377,18 +1421,22 @@ body.editor-fullscreen {
     .table-dialog {
         display: none !important;
     }
-    
+
     /* Ensure proper page breaks */
     .editor-content {
         page-break-inside: auto;
     }
-    
-    .editor-content h1, .editor-content h2, .editor-content h3,
-    .editor-content h4, .editor-content h5, .editor-content h6 {
+
+    .editor-content h1,
+    .editor-content h2,
+    .editor-content h3,
+    .editor-content h4,
+    .editor-content h5,
+    .editor-content h6 {
         page-break-after: avoid;
         page-break-inside: avoid;
     }
-    
+
     .editor-content p {
         orphans: 2;
         widows: 2;
@@ -1417,10 +1465,10 @@ body.editor-fullscreen {
     font-size: 13px;
     white-space: nowrap;
 }
-.xoditor .custom-link-dialog input[type="text"],
-.xoditor .custom-link-dialog input[type="url"],
-.xoditor .custom-image-dialog input[type="text"],
-.xoditor .custom-image-dialog input[type="url"] {
+.xoditor .custom-link-dialog input[type='text'],
+.xoditor .custom-link-dialog input[type='url'],
+.xoditor .custom-image-dialog input[type='text'],
+.xoditor .custom-image-dialog input[type='url'] {
     min-width: 180px;
     padding: 4px 8px;
     border: 1px solid #bbc5cf;
@@ -1599,10 +1647,10 @@ body.editor-fullscreen {
         align-items: stretch;
         white-space: normal;
     }
-    .xoditor .custom-link-dialog input[type="text"],
-    .xoditor .custom-link-dialog input[type="url"],
-    .xoditor .custom-image-dialog input[type="text"],
-    .xoditor .custom-image-dialog input[type="url"] {
+    .xoditor .custom-link-dialog input[type='text'],
+    .xoditor .custom-link-dialog input[type='url'],
+    .xoditor .custom-image-dialog input[type='text'],
+    .xoditor .custom-image-dialog input[type='url'] {
         width: 100% !important;
         min-width: 0 !important;
         box-sizing: border-box;
@@ -1626,12 +1674,16 @@ body.editor-fullscreen {
         font-size: 12px;
     }
     .xoditor .ribbon-group {
-        padding:0 5px;
+        padding: 0 5px;
     }
-    .xoditor .ribbon-group-caption {display:none!important;}
+    .xoditor .ribbon-group-caption {
+        display: none !important;
+    }
     .xoditor .editor-content {
         padding: 10px 8px !important;
     }
 }
 
-.xoditor .ribbon-group-caption { display: none !important; }
+.xoditor .ribbon-group-caption {
+    display: none !important;
+}

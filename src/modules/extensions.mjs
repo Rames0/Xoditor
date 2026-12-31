@@ -5,7 +5,8 @@ export class Extensions {
     #destroyed = false;
 
     on(event, listener) {
-        if (this.#destroyed || typeof listener !== 'function') throw new TypeError('An active editor and a listener are required');
+        if (this.#destroyed || typeof listener !== 'function')
+            throw new TypeError('An active editor and a listener are required');
         const listeners = this.#listeners.get(event) ?? new Set();
         listeners.add(listener);
         this.#listeners.set(event, listeners);

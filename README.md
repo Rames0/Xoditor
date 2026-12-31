@@ -52,6 +52,12 @@ const editor = new Xoditor('#document', {
 When loading source files instead of `dist`, load `src/xoditor.js` followed
 by `src/xoditor-enhancements.js`, and both matching CSS files.
 
+`dist/xoditor.core.min.js` is the same editor without the bundled CodeMirror and
+Prettier (about 62 KB gzipped instead of about 270 KB). Its HTML view is a plain
+text editor. To get the full code view, load `vendor/codemirror.min.js`,
+`vendor/codemirror.css` and `vendor/prettier-html.min.js` before it. With npm,
+import it as `xoditor/core`.
+
 ## Supported behavior
 
 - Bold, italic, underline, strike, subscript, superscript, text/background colors.
@@ -79,7 +85,7 @@ by `src/xoditor-enhancements.js`, and both matching CSS files.
 - Undo/redo snapshots, text-only find/replace with literal search, HTML source,
   printing, fullscreen, zoom, word counts and browser spellcheck.
 - Read-only mode, independent editor instances and removable event listeners.
-- A4/Letter/Legal page-size controls, portrait/landscape orientation and millimeter
+- A4/A3/A5/Letter/Legal page-size controls, portrait/landscape orientation and millimeter
   margins. Settings are retained in exported `@page` CSS and undo/redo history.
 - Template IDs/styles round-trip. Template CSS is scoped for visual editing and
   retained in exported HTML, so body-level template rules do not affect the host
@@ -90,11 +96,19 @@ by `src/xoditor-enhancements.js`, and both matching CSS files.
 HTML source mode now uses local CodeMirror with line numbers, HTML/CSS/JavaScript
 syntax colors, matching opening/closing tags, automatic closing tags/brackets,
 fold gutters, fold/unfold controls, source Find/Replace, Go to line and cursor position. `Format HTML` uses local Prettier and is
-undoable. Formatting uses four spaces and multiline inline CSS, preserves quoted
-attribute values and raw-text elements, and rejects invalid HTML without changing
-the source. Semicolons in entity-quoted CSS strings are not declaration separators.
+undoable. Formatting uses four spaces: every tag has its opening tag, indented
+content and closing tag on separate lines, and wrapped text lines up with the
+first word. Line breaks around tags are not spaces; to put a space between two
+tags, type it before the line break. Attribute values and raw-text elements are
+preserved, invalid HTML is rejected without changing the source, and the added
+line breaks are removed when you return to the visual editor.
 Shortcuts: Ctrl/Cmd+Alt+F formats; Ctrl+Q folds the current block.
 Use `setSourceContent(html)` when updating source programmatically.
+After `destroy()`, `getContent()` returns the final document HTML and the other
+public methods do nothing, so hosts can read the value during teardown.
+Pasted and dropped `<style>` elements are discarded because they would restyle
+the host page. CSS passed to `insertMarkup()` or `setContent()` is kept as
+document CSS, scoped to the editor in the editing view and exported once.
 The built `dist/xoditor.min.js` includes CodeMirror and Prettier, and
 `dist/xoditor.min.css` includes CodeMirror styles. No separate code-tool
 imports are needed for built usage. The source demo loads the local vendor files

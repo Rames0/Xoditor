@@ -7,7 +7,9 @@ const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwM
 const text = 'नेपाली कार्यालय २०८३ | English 2026';
 const fixture = fs.readFileSync(path.join(__dirname, 'fixtures/playground-bilingual.html'), 'utf8');
 const url = process.env.XODITOR_URL || 'http://127.0.0.1:8765/';
-const browserPath = process.env.TEST_CHROMIUM_EXECUTABLE || (fs.existsSync('/usr/bin/brave-browser') ? '/usr/bin/brave-browser' : undefined);
+const browserPath =
+    process.env.TEST_CHROMIUM_EXECUTABLE ||
+    (fs.existsSync('/usr/bin/brave-browser') ? '/usr/bin/brave-browser' : undefined);
 
 (async () => {
     const browser = await chromium.launch({executablePath: browserPath});
@@ -24,21 +26,24 @@ const browserPath = process.env.TEST_CHROMIUM_EXECUTABLE || (fs.existsSync('/usr
         await page.keyboard.press('Control+v');
     };
     const select = async (selector, value) => {
-        await editor.locator(selector).first().evaluate((block, value) => {
-            const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
-            while (walker.nextNode()) {
-                const node = walker.currentNode;
-                const offset = node.data.indexOf(value);
-                if (offset < 0) continue;
-                const range = document.createRange();
-                range.setStart(node, offset);
-                range.setEnd(node, offset + value.length);
-                getSelection().removeAllRanges();
-                getSelection().addRange(range);
-                return;
-            }
-            throw Error('Text missing: ' + value);
-        }, value);
+        await editor
+            .locator(selector)
+            .first()
+            .evaluate((block, value) => {
+                const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+                while (walker.nextNode()) {
+                    const node = walker.currentNode;
+                    const offset = node.data.indexOf(value);
+                    if (offset < 0) continue;
+                    const range = document.createRange();
+                    range.setStart(node, offset);
+                    range.setEnd(node, offset + value.length);
+                    getSelection().removeAllRanges();
+                    getSelection().addRange(range);
+                    return;
+                }
+                throw Error('Text missing: ' + value);
+            }, value);
     };
     const checkMarkup = async html => {
         assert.doesNotMatch(html, /<h[1-6]\b[^>]*>(?:(?!<\/h[1-6]\b)[\s\S])*?<(?:p|ol|ul|table)\b/i);
@@ -49,36 +54,54 @@ const browserPath = process.env.TEST_CHROMIUM_EXECUTABLE || (fs.existsSync('/usr
             return {
                 tags: nodes.slice(nodes.indexOf(heading), nodes.indexOf(heading) + 4).map(node => node.tagName),
                 text: heading?.nextElementSibling?.textContent,
-                fonts: [...(heading?.nextElementSibling?.querySelectorAll('span') || [])].map(node => node.style.fontFamily),
+                fonts: [...(heading?.nextElementSibling?.querySelectorAll('span') || [])].map(
+                    node => node.style.fontFamily
+                ),
                 list: body.querySelector('ol > li > ul > li')?.textContent,
-                spans: [...body.querySelectorAll('[colspan],[rowspan]')].map(node => node.getAttribute('colspan') || node.getAttribute('rowspan')),
+                spans: [...body.querySelectorAll('[colspan],[rowspan]')].map(
+                    node => node.getAttribute('colspan') || node.getAttribute('rowspan')
+                ),
                 image: body.querySelector('img[alt="Fixture image"]')?.getAttribute('src')
             };
         }, html);
-        assert.deepEqual(structure, {tags: ['H2', 'P', 'OL', 'TABLE'], text, fonts: ['Kalimati', 'Arial'], list: 'Nested', spans: ['2', '2'], image: 'data:image/png;base64,' + png});
+        assert.deepEqual(structure, {
+            tags: ['H2', 'P', 'OL', 'TABLE'],
+            text,
+            fonts: ['Kalimati', 'Arial'],
+            list: 'Nested',
+            spans: ['2', '2'],
+            image: 'data:image/png;base64,' + png
+        });
     };
     const replace = async html => {
         await editor.click();
         await page.keyboard.press('Control+a');
         await paste(html);
     };
-    const weight = (selector, word) => editor.locator(selector).first().evaluate((block, word) => {
-        const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) {
-            if (walker.currentNode.data.includes(word)) return Number(getComputedStyle(walker.currentNode.parentElement).fontWeight);
-        }
-        throw Error('Text missing: ' + word);
-    }, word);
+    const weight = (selector, word) =>
+        editor
+            .locator(selector)
+            .first()
+            .evaluate((block, word) => {
+                const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+                while (walker.nextNode()) {
+                    if (walker.currentNode.data.includes(word))
+                        return Number(getComputedStyle(walker.currentNode.parentElement).fontWeight);
+                }
+                throw Error('Text missing: ' + word);
+            }, word);
     const cases = {
         'rich-replace-export': async () => {
             assert.equal(await editor.locator(':scope > h2').count(), 1);
             await replace(fixture);
             assert.equal(await editor.locator(':scope > h2').count(), 1);
             await checkMarkup(await editor.innerHTML());
-            assert(await editor.locator('img[alt="Fixture image"]').evaluate(async image => {
-                await image.decode();
-                return image.naturalWidth > 0;
-            }));
+            assert(
+                await editor.locator('img[alt="Fixture image"]').evaluate(async image => {
+                    await image.decode();
+                    return image.naturalWidth > 0;
+                })
+            );
             const downloading = page.waitForEvent('download');
             await page.getByRole('button', {name: 'Download document HTML'}).click();
             const download = await downloading;
@@ -139,7 +162,11 @@ const browserPath = process.env.TEST_CHROMIUM_EXECUTABLE || (fs.existsSync('/usr
             const fixtures = [
                 {html: '<p>Before target after</p>', block: 'p', expected: 700},
                 {html: '<h2>Before target after</h2>', block: 'h2', expected: 400},
-                {html: '<h2>Before <span style="font-weight: normal">target</span> after</h2>', block: 'h2', expected: 700}
+                {
+                    html: '<h2>Before <span style="font-weight: normal">target</span> after</h2>',
+                    block: 'h2',
+                    expected: 700
+                }
             ];
             for (const {html, block, expected} of fixtures) {
                 for (const action of ['keyboard', 'toolbar']) {
@@ -177,7 +204,9 @@ const browserPath = process.env.TEST_CHROMIUM_EXECUTABLE || (fs.existsSync('/usr
                 const result = await heading.evaluate(node => {
                     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
                     let text;
-                    do { text = walker.nextNode(); } while (text && !text.length);
+                    do {
+                        text = walker.nextNode();
+                    } while (text && !text.length);
                     const button = document.querySelector('[title="Bold (Ctrl+B)"]');
                     return {
                         markup: node.outerHTML,
@@ -206,9 +235,18 @@ const browserPath = process.env.TEST_CHROMIUM_EXECUTABLE || (fs.existsSync('/usr
             assert.equal(steps[5].weight, 700);
             await bold.click();
             await snapshot('second click');
-            assert.deepEqual(steps.map(step => step.weight), [700, 400, 700, 400, 400, 700, 400]);
-            assert.deepEqual(steps.map(step => step.active), [true, false, true, false, false, true, false]);
-            assert.deepEqual(steps.map(step => step.pressed), steps.map(step => String(step.active)));
+            assert.deepEqual(
+                steps.map(step => step.weight),
+                [700, 400, 700, 400, 400, 700, 400]
+            );
+            assert.deepEqual(
+                steps.map(step => step.active),
+                [true, false, true, false, false, true, false]
+            );
+            assert.deepEqual(
+                steps.map(step => step.pressed),
+                steps.map(step => String(step.active))
+            );
             assert(steps.every(step => step.text === 'Shared fixture'));
             assert.equal(await heading.count(), 1);
             assert.equal(await editor.locator('p').textContent(), 'Fixture paragraph');
@@ -225,11 +263,19 @@ const browserPath = process.env.TEST_CHROMIUM_EXECUTABLE || (fs.existsSync('/usr
             for (let i = 0; i < 25 && !(await bold.evaluate(node => node === document.activeElement)); i++) {
                 await page.keyboard.press('Tab');
             }
-            assert(await bold.evaluate(node => node.matches(':focus-visible') && getComputedStyle(node).outlineStyle !== 'none'));
+            assert(
+                await bold.evaluate(
+                    node => node.matches(':focus-visible') && getComputedStyle(node).outlineStyle !== 'none'
+                )
+            );
             await page.keyboard.press('Enter');
             assert((await weight('h2', 'little room')) < 600);
             await page.keyboard.press('Escape');
-            assert(await editor.evaluate(node => node === document.activeElement && getSelection().toString() === 'little room'));
+            assert(
+                await editor.evaluate(
+                    node => node === document.activeElement && getSelection().toString() === 'little room'
+                )
+            );
         }
     };
     try {
@@ -252,4 +298,7 @@ const browserPath = process.env.TEST_CHROMIUM_EXECUTABLE || (fs.existsSync('/usr
     } finally {
         await browser.close();
     }
-})().catch(error => { console.error(error); process.exitCode = 1; });
+})().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+});
