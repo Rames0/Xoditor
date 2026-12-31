@@ -51,6 +51,13 @@ const assert = require('assert');
         for (const file of ['index.html', 'tools-table.html']) {
             await page.goto(require('node:url').pathToFileURL(require('node:path').resolve(__dirname, '../public', file)).href);
             assert.equal(await page.locator('.topbar .nav-links a').count(), 4);
+            if (file === 'index.html') {
+                assert.match(await page.locator('.sample-tabs button[lang="ne"]').evaluate(node => getComputedStyle(node).fontFamily), /Kalimati/);
+                assert.equal(await page.evaluate(async () => {
+                    await document.fonts.load('13px Kalimati', 'नेपाली');
+                    return document.fonts.check('13px Kalimati', 'नेपाली');
+                }), true);
+            }
             assert.equal(await page.locator('meta[name="twitter:card"]').getAttribute('content'), 'summary_large_image');
             assert.match(await page.locator('meta[property="og:image"]').getAttribute('content'), /social-preview\.png$/);
             assert.equal(await page.locator('meta[property="og:image:width"]').getAttribute('content'), '1200');
