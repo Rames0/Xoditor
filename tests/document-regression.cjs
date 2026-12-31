@@ -45,9 +45,19 @@ const assert = require('assert');
         await page.setViewportSize({width: 390, height: 844});
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
         assert.deepEqual(errors, []);
-        console.log(
-            'PASS indented HTML/Nepali/empty-cell counts, merge feedback, row feedback, semantic sample and exported headers'
-        );
+        const preview = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../public/site/social-preview.png'));
+        assert.equal(preview.readUInt32BE(16), 1200);
+        assert.equal(preview.readUInt32BE(20), 630);
+        for (const file of ['index.html', 'tools-table.html']) {
+            await page.goto(require('node:url').pathToFileURL(require('node:path').resolve(__dirname, '../public', file)).href);
+            assert.equal(await page.locator('.topbar .nav-links a').count(), 4);
+            assert.equal(await page.locator('meta[name="twitter:card"]').getAttribute('content'), 'summary_large_image');
+            assert.match(await page.locator('meta[property="og:image"]').getAttribute('content'), /social-preview\.png$/);
+            assert.equal(await page.locator('meta[property="og:image:width"]').getAttribute('content'), '1200');
+            await page.setViewportSize({width: 320, height: 780});
+            assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), file + ' overflows at 320px');
+        }
+        console.log('PASS document regressions, shared navigation, responsive width and 1200x630 social previews');
     } finally {
         await browser.close();
     }
