@@ -47,8 +47,8 @@ import it on the client and call `editor.destroy()` when the component unmounts.
 ### Script tag
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xoditor@1.2.1/dist/xoditor.min.css" />
-<script src="https://cdn.jsdelivr.net/npm/xoditor@1.2.1/dist/xoditor.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xoditor@1.2.2/dist/xoditor.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/xoditor@1.2.2/dist/xoditor.min.js"></script>
 
 <textarea id="document"></textarea>
 <script>

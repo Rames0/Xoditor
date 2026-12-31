@@ -2817,6 +2817,106 @@ function resolveChromiumExecutable() {
         assert.match(result.text, /नेपाली text/);
     });
 
+    await check('Template and noscript payloads cannot run from inserted, exported or printed content', async () => {
+        const result = await page.evaluate(async () => {
+            const image = '<img src="invalid:" onerror="(window.opener || window).payloadRan = true">';
+            const html =
+                '<p>नेपाली</p><div><template shadowrootmode="open">' +
+                image +
+                '</template></div><template>' +
+                image +
+                '</template><noscript><style></noscript>' +
+                image +
+                '</style></noscript>';
+            const host = document.createElement('textarea');
+            document.body.appendChild(host);
+            const ed = new Xoditor(host, {autoSave: false});
+            const open = window.open;
+            let popup;
+            window.open = (...args) => {
+                popup = open.apply(window, args);
+                popup.print = () => {};
+                return popup;
+            };
+            window.payloadRan = false;
+            const exported = [];
+            try {
+                ed.setContent(html);
+                exported.push(ed.getContent());
+                ed.printContent();
+                ed.setContent('<p>Start</p>');
+                ed.insertMarkup(html);
+                exported.push(ed.getContent());
+                await new Promise(resolve => setTimeout(resolve, 300));
+                return {exported, printed: popup.document.body.textContent, ran: window.payloadRan};
+            } finally {
+                window.open = open;
+                popup?.close();
+                ed.destroy();
+                host.remove();
+                delete window.payloadRan;
+            }
+        });
+        assert.equal(result.ran, false);
+        assert.match(result.printed, /नेपाली/);
+        result.exported.forEach(html => {
+            assert.match(html, /नेपाली/);
+            assert.doesNotMatch(html, /<template|<noscript|onerror/i);
+        });
+    });
+
+    await check('Destroy releases an open dropdown and removes the word count dialog', async () => {
+        const result = await page.evaluate(async () => {
+            const host = document.createElement('textarea');
+            document.body.appendChild(host);
+            const pending = new Set();
+            const add = document.addEventListener;
+            document.addEventListener = function (type, handler, options) {
+                if (type === 'click' && !options?.signal?.aborted) {
+                    pending.add(handler);
+                    options?.signal?.addEventListener('abort', () => pending.delete(handler));
+                }
+                return add.call(this, type, handler, options);
+            };
+            try {
+                for (const wait of [0, 150]) {
+                    const ed = new Xoditor(host, {autoSave: false});
+                    ed.toolbar.querySelector('.word-dropdown-btn').click();
+                    ed.showWordCountDialog();
+                    await new Promise(resolve => setTimeout(resolve, wait));
+                    ed.destroy();
+                    await new Promise(resolve => setTimeout(resolve, 150));
+                }
+                return {listeners: pending.size, dialogs: document.querySelectorAll('.word-count-dialog').length};
+            } finally {
+                document.addEventListener = add;
+                document.querySelectorAll('.word-count-dialog').forEach(dialog => dialog.remove());
+                host.remove();
+            }
+        });
+        assert.deepEqual(result, {listeners: 0, dialogs: 0});
+    });
+    await check('Template @supports rules apply in the editor without reaching the host page', async () => {
+        const result = await page.evaluate(() => {
+            const host = document.createElement('textarea');
+            const outside = document.createElement('p');
+            outside.className = 'supports-probe';
+            document.body.append(host, outside);
+            const ed = new Xoditor(host, {autoSave: false});
+            ed.setContent(
+                '<p class="supports-probe">Text</p><style>@supports (display:block){.supports-probe{color:rgb(1, 2, 3)}}@supports not (display:block){.supports-probe{color:red}}</style>'
+            );
+            const inside = getComputedStyle(ed.editor.querySelector('.supports-probe')).color;
+            const page = getComputedStyle(outside).color;
+            ed.destroy();
+            host.remove();
+            outside.remove();
+            return {inside, page};
+        });
+        assert.equal(result.inside, 'rgb(1, 2, 3)');
+        assert.notEqual(result.page, 'rgb(1, 2, 3)');
+    });
+
     await check('Custom cell padding survives reselection, export and undo/redo', async () => {
         const result = await page.evaluate(() => {
             const host = document.createElement('textarea');

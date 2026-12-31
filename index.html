@@ -136,7 +136,7 @@
                 <dl class="facts">
                     <div>
                         <dt>Latest release</dt>
-                        <dd><a href="https://www.npmjs.com/package/xoditor" data-version>1.2.1</a></dd>
+                        <dd><a href="https://www.npmjs.com/package/xoditor" data-version>1.2.2</a></dd>
                     </div>
                     <div>
                         <dt>License</dt>
@@ -545,13 +545,14 @@ const editor = new Xoditor('#editor');</code></pre>
                             </details>
                         </article>
                         <article id="whats-new">
-                            <h3>What’s new in Xoditor 1.2.1</h3>
+                            <h3>What’s new in Xoditor 1.2.2</h3>
                             <ul>
-                                <li>Safer paste and drag-and-drop, with better results from Excel and Google Docs.</li>
-                                <li>A clearer HTML view with every tag on its own line.</li>
+                                <li>Security fixes for printing in Chromium and inserting HTML in Firefox.</li>
                                 <li>
-                                    Faster typing in large documents, A3 and A5 page sizes, and an editor-only bundle.
+                                    <code>&lt;template&gt;</code> and <code>&lt;noscript&gt;</code> elements, and their
+                                    contents, are now removed from documents.
                                 </li>
+                                <li>Template <code>@supports</code> rules apply while editing.</li>
                             </ul>
                             <p>
                                 <a href="https://github.com/Rames0/Xoditor/blob/main/CHANGELOG.md"

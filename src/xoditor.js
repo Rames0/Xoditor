@@ -1,4 +1,4 @@
-/*! Xoditor v1.2.1 | Open-source rich text editor
+/*! Xoditor v1.2.2 | Open-source rich text editor
  * Copyright (c) 2026 Ramesh Maharjan
  * https://xoditor.rameshmaharjan.info.np
  * Released under the MIT License. See LICENSE.
@@ -7,7 +7,7 @@
 class Xoditor {
     // BEGIN GENERATED METADATA
     static get version() {
-        return '1.2.1';
+        return '1.2.2';
     }
     static get author() {
         return 'Ramesh Maharjan';
@@ -727,7 +727,8 @@ class Xoditor {
 
         if (menu.classList.contains('show')) {
             setTimeout(() => {
-                document.addEventListener(
+                this.listen(
+                    document,
                     'click',
                     () => {
                         menu.classList.remove('show');
@@ -1998,7 +1999,8 @@ class Xoditor {
         this.container.appendChild(grid);
 
         setTimeout(() => {
-            document.addEventListener(
+            this.listen(
+                document,
                 'click',
                 e => {
                     if (!grid.contains(e.target) && !tableBtn.contains(e.target)) {
@@ -3507,9 +3509,11 @@ class Xoditor {
 
         dialog.querySelector('.close-dialog').onclick = () => dialog.remove();
         document.body.appendChild(dialog);
+        this.wordCountDialog = dialog;
 
         setTimeout(() => {
-            document.addEventListener(
+            this.listen(
+                document,
                 'click',
                 e => {
                     if (!dialog.querySelector('.dialog-content').contains(e.target)) {
