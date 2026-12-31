@@ -2865,6 +2865,37 @@ function resolveChromiumExecutable() {
         });
     });
 
+    await check('Destroy releases an open dropdown and removes the word count dialog', async () => {
+        const result = await page.evaluate(async () => {
+            const host = document.createElement('textarea');
+            document.body.appendChild(host);
+            const pending = new Set();
+            const add = document.addEventListener;
+            document.addEventListener = function (type, handler, options) {
+                if (type === 'click' && !options?.signal?.aborted) {
+                    pending.add(handler);
+                    options?.signal?.addEventListener('abort', () => pending.delete(handler));
+                }
+                return add.call(this, type, handler, options);
+            };
+            try {
+                for (const wait of [0, 150]) {
+                    const ed = new Xoditor(host, {autoSave: false});
+                    ed.toolbar.querySelector('.word-dropdown-btn').click();
+                    ed.showWordCountDialog();
+                    await new Promise(resolve => setTimeout(resolve, wait));
+                    ed.destroy();
+                    await new Promise(resolve => setTimeout(resolve, 150));
+                }
+                return {listeners: pending.size, dialogs: document.querySelectorAll('.word-count-dialog').length};
+            } finally {
+                document.addEventListener = add;
+                document.querySelectorAll('.word-count-dialog').forEach(dialog => dialog.remove());
+                host.remove();
+            }
+        });
+        assert.deepEqual(result, {listeners: 0, dialogs: 0});
+    });
     await check('Template @supports rules apply in the editor without reaching the host page', async () => {
         const result = await page.evaluate(() => {
             const host = document.createElement('textarea');

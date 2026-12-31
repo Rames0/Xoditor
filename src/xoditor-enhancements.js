@@ -5325,6 +5325,7 @@
             this.destroyedContent = html;
             this.destroyed = true;
             this.hideImageResize();
+            this.wordCountDialog?.remove();
             this.abortController.abort();
             clearTimeout(this.resetTimer);
             clearTimeout(this.typingTimer);

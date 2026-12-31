@@ -1,18 +1,36 @@
 # Changelog
 
-## Unreleased
+## 1.2.2
+
+Security and reliability maintenance release. Upgrading is recommended for every site that loads
+content it does not fully control.
 
 ### Security
 
-- `<template>` and `<noscript>` elements are removed from imported content. A
-  declarative shadow root could run script in the print window in Chromium, and
-  a crafted `<noscript>` could run script through `insertMarkup()` in Firefox.
-  Documents that rely on either element lose it when loaded.
+- Fixed script execution in the print window in Chromium, through a declarative
+  shadow root (`<template shadowrootmode>`) in the document HTML.
+- Fixed script execution through `insertMarkup()` in Firefox, using a crafted
+  `<noscript>` element.
+
+### Behavior change
+
+- `<template>` and `<noscript>` elements are now removed together with
+  everything inside them when HTML is loaded, inserted, pasted, dropped or edited
+  in source view. This is intentional and has no opt-out. Saving a document that
+  contained them stores it without them. Ordinary HTML document templates are
+  not affected.
 
 ### Fixed
 
 - `@supports` rules in template CSS apply in the editing view. They were
   rewritten as `@media` rules, which never matched. Exported CSS was not affected.
+- `destroy()` removes an open Word Count dialog, and no longer keeps the editor in
+  memory until the next click when a toolbar dropdown was open.
+
+### Known limitations
+
+- In template CSS, `@layer` rules and selectors with a comma inside an attribute
+  value do not apply in the editing view. `getContent()` and exports keep them.
 
 ## 1.2.1
 
