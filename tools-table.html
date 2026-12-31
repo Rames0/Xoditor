@@ -17,35 +17,46 @@
             property="og:description"
             content="Try Xoditor’s live table workspace and explore cell merging, resizing, borders, padding, font choices, and formatting commands."
         />
-        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="https://xoditor.rameshmaharjan.info.np/site/social-preview.png" />
+        <meta property="og:image" content="https://xoditor.rameshmaharjan.info.np/site/social-preview.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Xoditor rich text editor showing a formatted document and table" />
         <link rel="icon" href="/site/favicon-96.png" type="image/png" sizes="96x96" />
         <link rel="stylesheet" href="fonts/fonts.css" />
 
         <link rel="stylesheet" href="dist/xoditor.min.css" />
         <link rel="stylesheet" href="site/site.css" />
+        <link rel="stylesheet" href="site/landing.css" />
         <link rel="stylesheet" href="site/tools.css" />
     </head>
     <body class="tools-page">
         <a class="skip" href="#main">Skip to content</a>
-        <header class="site-header">
-            <a class="brand" href="index.html"
-                ><img src="site/mark.svg" width="32" height="32" alt="" />xoditor<span> / </span></a
-            >
-            <nav aria-label="Main navigation">
-                <a href="index.html#playground">Playground</a><a href="index.html#features">Features</a
-                ><a href="index.html#developers">Developers</a><a href="index.html#docs">Documentation</a
-                ><a href="https://github.com/Rames0/Xoditor" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-            </nav>
-            <details class="download-menu">
-                <summary class="nav-cta">Get the editor <span aria-hidden="true">↓</span></summary>
-                <div class="download-options">
-                    <a href="dist/xoditor.min.js" target="_blank" rel="noopener noreferrer"
-                        >View JavaScript <small>xoditor.min.js</small></a
-                    ><a href="dist/xoditor.min.css" target="_blank" rel="noopener noreferrer"
-                        >View stylesheet <small>xoditor.min.css</small></a
-                    ><a href="LICENSE" target="_blank" rel="noopener noreferrer">MIT license</a>
+        <header class="topbar">
+            <div class="wrap topbar-inner">
+                <a class="brand" href="index.html"><img src="site/mark.svg" width="28" height="28" alt="" />xoditor</a>
+                <nav class="nav-links" aria-label="Main navigation">
+                    <a href="index.html#playground">Editor</a>
+                    <a href="index.html#features">Features</a>
+                    <a href="index.html#developers">Integrate</a>
+                    <a href="index.html#docs">Documentation</a>
+                </nav>
+                <div class="topbar-actions">
+                    <a class="nav-github" href="https://github.com/Rames0/Xoditor" rel="noopener">GitHub</a>
+                    <a class="btn btn-primary btn-small" href="index.html#developers">Get started</a>
+                    <details class="nav-menu">
+                        <summary>Menu</summary>
+                        <nav aria-label="Mobile navigation">
+                            <a href="index.html#playground">Editor</a>
+                            <a href="index.html#features">Features</a>
+                            <a href="index.html#developers">Integrate</a>
+                            <a href="index.html#docs">Documentation</a>
+                            <a href="https://github.com/Rames0/Xoditor" rel="noopener">GitHub</a>
+                        </nav>
+                    </details>
                 </div>
-            </details>
+            </div>
         </header>
         <main id="main" class="wrap tools-main">
             <div class="tools-heading">
@@ -423,6 +434,7 @@
             ><a href="https://rameshmaharjan.info.np">rameshmaharjan.info.np ↗</a>
         </footer>
         <script src="dist/xoditor.min.js"></script>
+        <script src="site/nav.js"></script>
         <script>
             window.ribbonPreview = new Xoditor('#ribbon-preview', {
                 autoSave: false,

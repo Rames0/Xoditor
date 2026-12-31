@@ -77,6 +77,19 @@ function resolveChromiumExecutable() {
         console.log('PASS ' + label);
     }
 
+    await check('Replacing a table sample immediately dismisses its contextual tools', async () => {
+        const state = await page.evaluate(() => {
+            editor.setContent('<table><tr><td>Sample cell</td></tr></table>');
+            editor.selectCell(editor.editor.querySelector('td'), false);
+            const visibleBefore = !editor.tableTools.hidden;
+            editor.setContent('<p>No table in this sample</p>');
+            return {visibleBefore, hiddenAfter: editor.tableTools.hidden, activeCell: editor.activeCell};
+        });
+        assert.equal(state.visibleBefore, true);
+        assert.equal(state.hiddenAfter, true);
+        assert.equal(state.activeCell, null);
+    });
+
     await check('Form reset restores multilingual defaults and clears typing history', async () => {
         const result = await page.evaluate(async () => {
             const field = editor.element;

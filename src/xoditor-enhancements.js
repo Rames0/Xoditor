@@ -3777,7 +3777,7 @@
             this.normalizeTableStructure(this.editor);
             this.initializeVisualFont();
             this.savedRange = null;
-            this.activeCell = null;
+            this.selectCell(null, false);
             clearTimeout(this.typingTimer);
             this.isTypingActive = false;
             this.undoStack = [];
