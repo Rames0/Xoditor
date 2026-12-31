@@ -1934,8 +1934,10 @@
                     paragraph.remove();
                 });
             }
+            // Template contents are invisible to querySelectorAll, and noscript parses
+            // differently once scripting is enabled, so neither can be filtered here.
             doc.querySelectorAll(
-                'script,iframe,object,embed,link,meta,base,form,input,button,textarea,select,svg,math'
+                'script,noscript,template,iframe,object,embed,link,meta,base,form,input,button,textarea,select,svg,math'
             ).forEach(element => element.remove());
             const comments = document.createTreeWalker(doc.body, NodeFilter.SHOW_COMMENT);
             const toRemove = [];
@@ -3837,7 +3839,7 @@
                             return selectors.join(',') + '{' + rule.style.cssText + '}';
                         }
                         if (rule.cssRules && rule.conditionText)
-                            return '@media ' + rule.conditionText + '{' + scope(rule.cssRules) + '}';
+                            return /^@[\w-]+/.exec(rule.cssText)[0] + ' ' + rule.conditionText + '{' + scope(rule.cssRules) + '}';
                         return ''; // Page settings, imports and font loading stay outside the visual editor.
                     })
                     .join('\n');

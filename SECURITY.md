@@ -5,8 +5,9 @@ Apply server-side sanitization before storing or rendering untrusted documents.
 Application code owns permissions, storage, uploaded-file validation and CSP.
 
 The import policy strips executable elements, event handlers, dangerous URL
-schemes, active SVG/MathML, forms, source-document attributes and navigation
-side channels. Raster data-image URLs are supported; SVG data images are not.
+schemes, active SVG/MathML, forms, `<template>` and `<noscript>` elements,
+source-document attributes and navigation side channels. Raster data-image URLs
+are supported; SVG data images are not.
 Responsive image `srcset` attributes are currently removed on import.
 New-tab links receive `noopener noreferrer`.
 

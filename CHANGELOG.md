@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- `<template>` and `<noscript>` elements are removed from imported content. A
+  declarative shadow root could run script in the print window in Chromium, and
+  a crafted `<noscript>` could run script through `insertMarkup()` in Firefox.
+  Documents that rely on either element lose it when loaded.
+
+### Fixed
+
+- `@supports` rules in template CSS apply in the editing view. They were
+  rewritten as `@media` rules, which never matched. Exported CSS was not affected.
+
 ## 1.2.1
 
 - Rewrote the README: corrected the toolbar icon and Mac shortcut statements, and added autosave, security,
