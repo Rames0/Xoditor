@@ -102,14 +102,3 @@ document.querySelector('.sample-tabs').addEventListener('keydown', event => {
 document
     .getElementById('copy-npm')
     .addEventListener('click', event => copyText(document.getElementById('npm-code').textContent, event.currentTarget));
-
-// The mobile menu closes after choosing a section, on Escape or on an outside click.
-const menu = document.querySelector('.nav-menu');
-document.addEventListener('click', event => {
-    if (menu.open && (!menu.contains(event.target) || event.target.closest('a'))) menu.open = false;
-});
-menu.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !menu.open) return;
-    menu.open = false;
-    menu.querySelector('summary').focus();
-});

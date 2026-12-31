@@ -54,6 +54,16 @@ const assert = require('assert');
             assert.equal(await page.locator('meta[name="twitter:card"]').getAttribute('content'), 'summary_large_image');
             assert.match(await page.locator('meta[property="og:image"]').getAttribute('content'), /social-preview\.png$/);
             assert.equal(await page.locator('meta[property="og:image:width"]').getAttribute('content'), '1200');
+            await page.setViewportSize({width: 390, height: 844});
+            const menu = page.locator('.nav-menu');
+            await menu.locator('summary').click();
+            await menu.getByRole('link', {name: 'Editor'}).focus();
+            await page.keyboard.press('Escape');
+            assert.equal(await menu.getAttribute('open'), null, file + ' menu stayed open on Escape');
+            assert.equal(await menu.locator('summary').evaluate(node => node === document.activeElement), true);
+            await menu.locator('summary').click();
+            await page.locator('main').click({position: {x: 5, y: 5}});
+            assert.equal(await menu.getAttribute('open'), null, file + ' menu stayed open after outside click');
             await page.setViewportSize({width: 320, height: 780});
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), file + ' overflows at 320px');
         }
