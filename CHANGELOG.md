@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+- Rewrote the README: corrected the toolbar icon and Mac shortcut statements, and added autosave, security,
+  browser support and font licensing notes. No code changes.
+
 ## 1.2.0
 
 - Redesigned website landing page.
